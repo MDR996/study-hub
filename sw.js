@@ -1,5 +1,5 @@
 // Study Hub service worker: works offline, refreshes its copy in the background.
-const CACHE = 'studyhub-v5';
+const CACHE = 'studyhub-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
@@ -27,4 +27,13 @@ self.addEventListener('fetch', e => {
   });
   e.respondWith(work.then(({cached, net}) => cached || net));
   e.waitUntil(work.then(({net}) => net).catch(() => {}));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
+    for (const c of list) { if ('focus' in c) { c.navigate && c.navigate(url).catch(() => {}); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
 });
