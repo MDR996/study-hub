@@ -1,5 +1,5 @@
 // Study Hub service worker: works offline, refreshes its copy in the background.
-const CACHE = 'studyhub-v7';
+const CACHE = 'studyhub-v8';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
@@ -18,6 +18,16 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   const key = req.mode === 'navigate' ? './index.html' : req;
+  if (req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname)) {
+    /* page: network first (newest version on every open), cache if offline/slow */
+    e.respondWith(caches.open(CACHE).then(async c => {
+      const net = fetch(url.pathname.endsWith('/') ? req : req, {cache: 'no-cache'}).then(r => { if (r.ok) c.put('./index.html', r.clone()); return r; });
+      const timeout = new Promise(res => setTimeout(res, 5000));
+      try { const r = await Promise.race([net, timeout]); if (r) return r; } catch (err) {}
+      return (await c.match('./index.html')) || net;
+    }));
+    return;
+  }
   const work = caches.open(CACHE).then(async c => {
     const cached = await c.match(key, {ignoreSearch: true});
     const net = fetch(req, {cache: 'no-cache'})
