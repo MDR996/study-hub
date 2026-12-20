@@ -1493,6 +1493,7 @@ const parseRows = txt => String(txt || '').split('\n').map(l => l.trim()).filter
 const tbl = (head, rows) => `<div style="overflow-x:auto"><table class="atable simt"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const simErr = m => `<div class="banner" style="border-color:var(--bad)">⚠️ ${esc(m)}</div>`;
 const r2 = x => Math.round(x * 100) / 100;
+const rs = x => Math.abs(x) >= 0.1 ? r2(x) : Number(x.toPrecision(3));
 const hue = (s, i) => `hsl(${(i * 67) % 360} 65% ${S.dark || S.focus ? 45 : 55}%)`;
 
 function simSched(v){
@@ -1554,12 +1555,13 @@ function simPage(v){
 function simBank(v){
   const A = parseRows(v.alloc).map(r => r.map(Number)), Mx = parseRows(v.max).map(r => r.map(Number)), av = String(v.avail).trim().split(/[\s,]+/).map(Number);
   if (!A.length || A.length !== Mx.length || A.some((r, i) => r.length !== av.length || Mx[i].length !== av.length) || [...A.flat(), ...Mx.flat(), ...av].some(isNaN)) return simErr(t('simBad'));
+  if ([...A.flat(), ...av].some(x => x < 0) || A.some((r, i) => r.some((x, j) => x > Mx[i][j]))) return simErr(t('bankBad'));
   const n = A.length, m = av.length, N = A.map((r, i) => r.map((x, j) => Mx[i][j] - x));
   let note = '', work = av.slice();
   if (String(v.req || '').trim()){
     const mm = String(v.req).trim().match(/^[PT]?(\d+)\s*[:\s]\s*(.+)$/i); if (!mm) return simErr(t('simBad'));
     const pi = +mm[1], rq = mm[2].trim().split(/[\s,]+/).map(Number);
-    if (pi >= n || rq.length !== m) return simErr(t('simBad'));
+    if (pi >= n || rq.length !== m || rq.some(x => !(x >= 0))) return simErr(t('simBad'));
     if (rq.some((x, j) => x > N[pi][j])) return simErr(`P${pi}: Request > Need → error`);
     if (rq.some((x, j) => x > av[j])) return `<div class="banner">P${pi}: Request > Available → P${pi} must wait</div>`;
     rq.forEach((x, j) => { A[pi][j] += x; N[pi][j] -= x; work[j] -= x; }); note = `<p>Pretend to allocate (${rq.join(' ')}) to P${pi} → Available = (${work.join(' ')}). Now run the safety algorithm:</p>`;
@@ -1689,7 +1691,7 @@ function simGraph(v){
 
 /* ---- Networks: delays ---- */
 const UNITB = {bit:1, byte:8, Kb:1e3, KB:8e3, Mb:1e6, MB:8e6}, UNITR = {bps:1, Kbps:1e3, Mbps:1e6, Gbps:1e9};
-const fmtT = x => x >= 1 ? r2(x) + ' s' : x >= 1e-3 ? r2(x*1e3) + ' ms' : `${r2(x*1e6)} µs (${Math.round(x*1e3*1e4)/1e4} ms)`;
+const fmtT = x => x >= 1 ? r2(x) + ' s' : x >= 1e-3 ? r2(x*1e3) + ' ms' : x > 0 && x < 1e-6 ? `${rs(x*1e9)} ns (${Number((x*1e3).toPrecision(3))} ms)` : `${r2(x*1e6)} µs (${Number((x*1e3).toPrecision(4))} ms)`;
 function simDelay(v){
   const L = Number(v.L) * UNITB[v.Lu], R = Number(v.R) * UNITR[v.Ru], d = Number(v.dist) * 1e3, sp = Number(v.sp), N = Math.max(1, parseInt(v.N) || 1), P = Math.max(1, parseInt(v.P) || 1), a = Number(v.a) || 0;
   if (!(L > 0 && R > 0 && sp > 0 && d >= 0)) return simErr(t('simBad'));
@@ -1699,7 +1701,7 @@ function simDelay(v){
     [t('dProp'), 'd<sub>prop</sub> = d / s', `${d.toLocaleString()} / ${sp.toExponential(2)}`, `<b>${fmtT(pr)}</b>`],
     [t('dE2E') + ` (N=${N})`, 'N · (L/R + d/s)', `${N} × (${fmtT(tr)} + ${fmtT(pr)})`, `<b>${fmtT(e2e)}</b>`]];
   if (P > 1) rows.push([t('dMany') + ` (P=${P})`, '(N + P − 1) · L/R + N · d/s', `(${N}+${P}−1) × ${fmtT(tr)} + ${N} × ${fmtT(pr)}`, `<b>${fmtT(many)}</b>`]);
-  if (a > 0) rows.push([t('dTI'), 'La / R', `${L} × ${a} / ${R}`, `<b>${r2(I)}</b> — ${I > 1 ? t('dTI1') : I >= 0.8 ? t('dTI2') : t('dTI3')}`]);
+  if (a > 0) rows.push([t('dTI'), 'La / R', `${L} × ${a} / ${R}`, `<b>${rs(I)}</b> — ${I > 1 ? t('dTI1') : I >= 0.8 ? t('dTI2') : t('dTI3')}`]);
   const cmp = tr > pr ? t('dCmp1') : t('dCmp2');
   return `<h4>${t('simResult')}</h4>${tbl([t('dWhat'), t('dFormula'), t('dSub'), '='], rows)}<p class="muted">💡 ${cmp} · ${t('dNote')}</p>`;
 }
@@ -1727,7 +1729,7 @@ function simTcp(v){
 /* ---- worked problems per simulator (from the lectures / textbook / question bank) ---- */
 /* ---- Networks: distance vector (Bellman-Ford) ---- */
 function simDV(v){
-  const E = parseRows(v.edges).filter(r => r.length >= 3).map(r => [r[0], r[1], Number(r[2])]); if (!E.length || E.some(e => !isFinite(e[2]))) return simErr(t('simBad'));
+  const E = parseRows(v.edges).filter(r => r.length >= 3).map(r => [r[0], r[1], Number(r[2])]); if (!E.length || E.some(e => !isFinite(e[2]))) return simErr(t('simBad')); if (E.some(e => e[2] < 0)) return simErr(t('dvNeg'));
   const N = [...new Set(E.flatMap(e => [e[0], e[1]]))].sort(), c = {}; N.forEach(a => { c[a] = {}; }); E.forEach(([a, b, w]) => { c[a][b] = w; c[b][a] = w; });
   let D = {}, H = {}; N.forEach(a => { D[a] = {}; H[a] = {}; N.forEach(b => { D[a][b] = a === b ? 0 : (c[a][b] ?? Infinity); H[a][b] = a === b ? '–' : (c[a][b] != null ? b : '–'); }); });
   const cl = o => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, {...x}])), hist = [cl(D)]; let it = 0, changed = true;
@@ -1766,8 +1768,8 @@ function simSW(v){
   const tr = L / R, U = Math.min(1, n * tr / (rtt + tr)), thr = U * R;
   return `<h4>${t('simResult')}</h4>${tbl([t('dWhat'), t('dFormula'), t('dSub'), '='], [
     ['L/R', 'L / R', `${L} / ${R.toLocaleString()}`, `<b>${fmtT(tr)}</b>`],
-    [t('swU') + (n > 1 ? ` (N=${n})` : ''), n > 1 ? 'N · (L/R) / (RTT + L/R)' : '(L/R) / (RTT + L/R)', `${n > 1 ? n + ' × ' : ''}${fmtT(tr)} / (${r2(rtt*1e3)} ms + ${fmtT(tr)})`, `<b>${U < 0.01 ? U.toExponential(3) : r2(U)}</b> (${r2(U*100)}%)`],
-    [t('swThr'), 'U × R', `${U.toExponential(3)} × ${R.toLocaleString()}`, `<b>${thr >= 1e6 ? r2(thr/1e6) + ' Mbps' : r2(thr/1e3) + ' Kbps'}</b>`]])}<p class="muted">💡 ${t('swNote')}</p>`;
+    [t('swU') + (n > 1 ? ` (N=${n})` : ''), n > 1 ? 'N · (L/R) / (RTT + L/R)' : '(L/R) / (RTT + L/R)', `${n > 1 ? n + ' × ' : ''}${fmtT(tr)} / (${r2(rtt*1e3)} ms + ${fmtT(tr)})`, `<b>${U < 0.01 ? U.toExponential(3) : r2(U)}</b> (${rs(U*100)}%)`],
+    [t('swThr'), 'U × R', `${U.toExponential(3)} × ${R.toLocaleString()}`, `<b>${thr >= 1e6 ? r2(thr/1e6) + ' Mbps' : rs(thr/1e3) + ' Kbps'}</b>`]])}<p class="muted">💡 ${t('swNote')}</p>`;
 }
 
 /* ---- DSA: hashing ---- */
@@ -1809,13 +1811,13 @@ function simSQ(v){
     if (!err && st.length) err = fill(t('brkLeft'), {s:st.join(' ')});
     return `<h4>${t('simResult')}</h4>${tbl(['#', t('sqCh'), t('sqOp'), t('sqStack')], rows)}<p><b>${err ? '❌ ' + err : '✅ ' + t('brkOk')}</b></p>`; }
   if (m === 'cq'){ const N = parseInt(v.N) || 10; let f = (parseInt(v.f) || 0) % N, sz = 0; const A = Array(N).fill(''), rows = [];
-    for (const o of ops){ const e = o.match(/^(?:enq(?:ueue)?|add)\s*(.+)$/i);
+    for (const o of ops){ const e = o.match(/^(?:enqueue|enq|addLast|add(?!First))\s*(.+)$/i);
       if (e){ if (sz === N){ rows.push([o, '✗ full', f, sz, '']); continue; } const idx = (f + sz) % N; A[idx] = e[1]; sz++; rows.push([o, `A[(${f}+${sz - 1}) mod ${N}] = A[${idx}]`, f, sz, A.map((x, i) => i === idx ? `<b>${x || '·'}</b>` : x || '·').join(' ')]); }
       else if (/^deq/i.test(o)){ if (!sz){ rows.push([o, '✗ empty', f, sz, '']); continue; } const x = A[f]; A[f] = ''; const of = f; f = (f + 1) % N; sz--; rows.push([o, `→ ${x} · f = (${of}+1) mod ${N} = ${f}`, f, sz, A.map(x => x || '·').join(' ')]); }
       else return simErr(t('simBad')); }
     return `<h4>${t('simResult')}</h4>${tbl([t('sqOp'), t('sqWhat'), 'f', 'size', `A[0..${N - 1}]`], rows)}<p class="muted">💡 ${t('cqNote')}</p>`; }
   const S = [], rows = [];
-  for (const o of ops){ const p = o.match(/^(?:push|enq(?:ueue)?|add|addLast|addFirst)\s*(.+)$/i), cmd = o.split(/\s+/)[0].toLowerCase();
+  for (const o of ops){ const p = o.match(/^(?:push|enqueue|enq|addLast|addFirst|add)\s*(.+)$/i), cmd = o.split(/\s+/)[0].toLowerCase();
     if (p){ if (cmd === 'addfirst') S.unshift(p[1]); else S.push(p[1]); rows.push([o, '', S.join(' ')]); }
     else if (['pop', 'dequeue', 'deq', 'removefirst', 'removelast', 'top', 'peek', 'first', 'last', 'size', 'isempty'].includes(cmd)){
       let out = ''; if (cmd === 'pop' || cmd === 'removelast') out = S.length ? (m === 'queue' && cmd === 'pop' ? S.shift() : S.pop()) : 'null';
@@ -1842,16 +1844,16 @@ const pInt = x => { x = String(x).trim(); return /^0x/i.test(x) ? parseInt(x, 16
 const fmtB = b => b >= 2**30 ? r2(b / 2**30) + ' GB' : b >= 2**20 ? r2(b / 2**20) + ' MB' : b >= 1024 ? r2(b / 1024) + ' KB' : b + ' B';
 function simPaging(v){
   const m = v.m, P = pInt(v.psize);
-  if (m === 'tr'){ const pt = String(v.ptable || '').split(/[\s,]+/).filter(Boolean).map(Number), adr = String(v.addrs || '').split(/[\s,]+/).filter(Boolean).map(pInt); if (!(P > 0) || !pt.length || !adr.length || adr.some(isNaN)) return simErr(t('simBad'));
+  if (m === 'tr'){ const pt = String(v.ptable || '').split(/[\s,]+/).filter(Boolean).map(Number), adr = String(v.addrs || '').split(/[\s,]+/).filter(Boolean).map(pInt); if (!(P > 0) || !pt.length || !adr.length || pt.concat(adr).some(x => !(x >= 0))) return simErr(t('simBad'));
     const rows = adr.map(a => { const p = Math.floor(a / P), d = a % P, f = pt[p]; return [a, `⌊${a} / ${P}⌋ = <b>${p}</b>`, `${a} mod ${P} = <b>${d}</b>`, f == null ? '—' : f, f == null ? `<span style="color:var(--bad)">${t('pgFault')}</span>` : `${f} × ${P} + ${d} = <b>${f * P + d}</b>`]; });
     return `<h4>${t('simResult')}</h4>${tbl([t('pgLog'), 'p', 'd', 'frame', t('pgPhys')], rows)}<p class="muted">💡 ${t('pgNote')}</p>`; }
-  if (m === 'split'){ const a = pInt(v.addrs), n = Math.log2(P); if (!(P > 0) || isNaN(a)) return simErr(t('simBad'));
+  if (m === 'split'){ const a = pInt(v.addrs), n = Math.log2(P); if (!(P > 0) || !(a >= 0)) return simErr(t('simBad'));
     const p = Math.floor(a / P), d = a % P;
     return `<h4>${t('simResult')}</h4>${tbl([t('dWhat'), t('dFormula'), '='], [[t('pgLog'), '', `${a} (0x${a.toString(16).toUpperCase()})`], ['page p', `⌊${a} / ${P}⌋`, `<b>${p}</b>`], ['offset d', `${a} mod ${P}`, `<b>${d}</b>`], ...(Number.isInteger(n) ? [[t('pgBits'), `log₂ ${P}`, `${n} bits`]] : [])])}`; }
   if (m === 'eat'){ const mem = Number(v.mem), h = Number(v.hit) > 1 ? Number(v.hit) / 100 : Number(v.hit), tl = Number(v.tlb) || 0; if (!(mem > 0) || !(h >= 0 && h <= 1)) return simErr(t('simBad'));
     const eat = h * (tl + mem) + (1 - h) * (tl + 2 * mem);
-    return `<h4>${t('simResult')}</h4><div class="simpre" dir="ltr">EAT = h·(t + m) + (1 − h)·(t + 2m)<br>= ${h}·(${tl} + ${mem}) + ${r2(1 - h)}·(${tl} + ${2 * mem})<br>= <b>${r2(eat * 1000) / 1000} ns</b></div><p class="muted">💡 ${t('eatNote')}</p>`; }
-  if (m === 'pt'){ const bits = parseInt(v.bits), E = pInt(v.esize) || 4, n = Math.log2(P); if (!(bits > 0) || !Number.isInteger(n)) return simErr(t('simBad'));
+    return `<h4>${t('simResult')}</h4><div class="simpre" dir="ltr">EAT = h·(t + m) + (1 − h)·(t + 2m)<br>= ${h}·(${tl} + ${mem}) + ${Number((1 - h).toFixed(6))}·(${tl} + ${2 * mem})<br>= <b>${r2(eat * 1000) / 1000} ns</b></div><p class="muted">💡 ${t('eatNote')}</p>`; }
+  if (m === 'pt'){ const bits = parseInt(v.bits), E = pInt(v.esize) || 4, n = Math.log2(P); if (!(bits > 0) || !Number.isInteger(n)) return simErr(t('simBad')); if (bits < n) return simErr(t('ptBad'));
     const pb = bits - n, ent = 2 ** pb, size = ent * E, p2 = Math.min(pb, Math.max(0, Math.round(Math.log2(P / E)))), p1 = pb - p2, bp2 = Math.min(pb, n), bp1 = pb - bp2;
     return `<h4>${t('simResult')}</h4>${tbl([t('dWhat'), t('dFormula'), '='], [['offset d', `log₂ ${P}`, `<b>${n}</b> bits`], ['page number', `${bits} − ${n}`, `<b>${pb}</b> bits`], [t('ptEnt'), `2^${pb}`, `<b>${ent.toLocaleString()}</b>`], [t('ptSize'), `${ent.toLocaleString()} × ${E} B`, `<b>${fmtB(size)}</b>`], [t('pt2'), `p2 = log₂(${P} / ${E}) = ${p2}`, `<b>p1 = ${p1} · p2 = ${p2} · d = ${n}</b>`], [t('pt2b'), `p2 = d = ${bp2}`, `p1 = ${bp1} · p2 = ${bp2} · d = ${n}`]])}<p class="muted">💡 ${t('ptNote')}</p>`; }
   if (m === 'frag'){ const need = pInt(v.addrs); if (!(P > 0) || !(need > 0)) return simErr(t('simBad')); const fr = Math.ceil(need / P), frag = fr * P - need;
@@ -1860,7 +1862,7 @@ function simPaging(v){
 }
 /* ---- OS: contiguous allocation first / best / worst fit ---- */
 function simFit(v){
-  const holes = String(v.holes || '').split(/[\s,]+/).filter(Boolean).map(Number), reqs = String(v.reqs || '').split(/[\s,]+/).filter(Boolean).map(Number); if (!holes.length || !reqs.length || holes.concat(reqs).some(isNaN)) return simErr(t('simBad'));
+  const holes = String(v.holes || '').split(/[\s,]+/).filter(Boolean).map(Number), reqs = String(v.reqs || '').split(/[\s,]+/).filter(Boolean).map(Number); if (!holes.length || !reqs.length || holes.concat(reqs).some(x => !(x >= 0))) return simErr(t('simBad'));
   const run = alg => { const H = holes.slice(); return reqs.map(r => { let idx = -1; H.forEach((h, i) => { if (h < r) return; if (idx < 0) idx = i; else if (alg === 'best' && h < H[idx]) idx = i; else if (alg === 'worst' && h > H[idx]) idx = i; if (alg === 'first' && idx >= 0) return; }); if (alg === 'first') idx = H.findIndex(h => h >= r);
     if (idx < 0) return `<span style="color:var(--bad)">✗ ${t('fitWait')}</span>`; const from = H[idx]; H[idx] -= r; return `${from} → <b>${H[idx]}</b> <span class="muted">(#${idx + 1})</span>`; }); };
   const F = run('first'), B = run('best'), W = run('worst');
@@ -2349,6 +2351,18 @@ const TOOLS = [
   {id:'heap', sub:'dsa', ic:'⛰', ar:'الكومة الثنائية (Heap)', en:'Binary heap', run:simHeap, f:[['type', 'sel', 'min', 'simHeapT', [['min', 'Min-heap'], ['max', 'Max-heap']]], ['ops', 'text', '15 10 20 8 25 5 r r', 'simOps']]},
   {id:'graph', sub:'dsa', ic:'🕸', ar:'البحث في الرسم BFS / DFS', en:'Graph BFS / DFS', run:simGraph, f:[['edges', 'area', 'A B\nA C\nB D\nC D\nD E\nE F', 'simEdges'], ['start', 'text', 'A', 'simStart'], ['directed', 'chk', false, 'simDirected']]}
 ];
+/* when the mode changes and the inputs are still a ready-made example, load an example that fits the new mode */
+const TOOL_MODE = {
+ paging:{k:'m', ex:{tr:{psize:'4', ptable:'5 6 1 2', addrs:'3 13 6'}, split:{psize:'1024', ptable:'5 6 1 2', addrs:'0x3A7F'}, eat:{psize:'4', ptable:'5 6 1 2', addrs:'3 13 6'}, pt:{psize:'4096', ptable:'5 6 1 2', addrs:'3 13 6'}, frag:{psize:'2048', ptable:'5 6 1 2', addrs:'72766'}}},
+ cks:{k:'mode', ex:{cks:{bits:'0110011001100000\n0101010101010101\n1000111100001100'}, p1:{bits:'0111000110101011'}, p2:{bits:'101011\n110100\n011101\n001010'}}},
+ sq:{k:'m', ex:{stack:{ops:'push 5, push 3, pop, push 2, push 8, pop, pop, top'}, queue:{ops:'enqueue 5, enqueue 3, dequeue, enqueue 2, first, dequeue, size'}, cq:{ops:'enq A, enq B, enq C, deq, enq D'}, brk:{ops:'[(])'}}}
+};
+function modeExample(id, prev, vals){
+  const M = TOOL_MODE[id]; if (!M || vals[M.k] === prev[M.k]) return;
+  const keys = Object.keys(M.ex[vals[M.k]]), same = (a, b) => keys.every(k => String(a[k] ?? '').replace(/\r/g, '').trim() === String(b[k] ?? '').trim());
+  if (!same(vals, prev)) return;
+  if (Object.values(M.ex).concat(TOOL_EX[id].map(e => e.v)).some(e => same(prev, e))) Object.assign(vals, M.ex[vals[M.k]]);
+}
 function toolIn(tl){ const st = UI.toolIn = UI.toolIn || {}; if (!st[tl.id]){ st[tl.id] = {}; tl.f.forEach(f => st[tl.id][f[0]] = f[2]); } return st[tl.id]; }
 function viewTools(){
   const cur = TOOLS.find(x => x.id === VIEW.arg) || TOOLS[0], vals = toolIn(cur);
@@ -2373,7 +2387,7 @@ function viewTools(){
 }
 
 /* ================= v6 FEATURES ================= */
-Object.assign(I18N.ar, {navTools:'المحاكيات',toolsT:'المحاكيات التفاعلية',toolsDesc:'أدخل أرقامك وشوف الحل خطوة بخطوة — نفس طريقة الحل في الاختبار.',simRun:'احسب',simBad:'المدخلات غير صحيحة — راجع الصيغة.',simProcs:'العمليات (الاسم، الوصول، مدة التنفيذ، الأولوية)',simAlg:'الخوارزمية',simQ:'الكوانتم (RR)',simRefs:'سلسلة المراجع',simFrames:'عدد الإطارات',simAlloc:'Allocation (سطر لكل عملية)',simMax:'Max',simAvail:'Available',simReq:'طلب اختياري (مثل: P1: 1 0 2)',simCidr:'العنوان/البادئة',simSplit:'تقسيم إلى عدد شبكات (اختياري)',simEdgesW:'الحواف (عقدة عقدة وزن)',simEdges:'الحواف (عقدة عقدة)',simSrc:'المصدر',simStart:'البداية',simDirected:'موجّه (Directed)',simData:'البيانات D',simGen:'المولّد G',simArr:'المصفوفة',simSeq:'القيم بالترتيب',simHeapT:'النوع',simOps:'العمليات (أرقام للإدخال، r للحذف)',
+Object.assign(I18N.ar, {bankBad:'Allocation ما يصير تكون أكبر من Max، وما فيه أرقام سالبة.',dvNeg:'تكلفة الرابط ما تكون سالبة.',ptBad:'عدد بتات العنوان أقل من بتات الإزاحة — كبّر العنوان أو صغّر الصفحة.',navTools:'المحاكيات',toolsT:'المحاكيات التفاعلية',toolsDesc:'أدخل أرقامك وشوف الحل خطوة بخطوة — نفس طريقة الحل في الاختبار.',simRun:'احسب',simBad:'المدخلات غير صحيحة — راجع الصيغة.',simProcs:'العمليات (الاسم، الوصول، مدة التنفيذ، الأولوية)',simAlg:'الخوارزمية',simQ:'الكوانتم (RR)',simRefs:'سلسلة المراجع',simFrames:'عدد الإطارات',simAlloc:'Allocation (سطر لكل عملية)',simMax:'Max',simAvail:'Available',simReq:'طلب اختياري (مثل: P1: 1 0 2)',simCidr:'العنوان/البادئة',simSplit:'تقسيم إلى عدد شبكات (اختياري)',simEdgesW:'الحواف (عقدة عقدة وزن)',simEdges:'الحواف (عقدة عقدة)',simSrc:'المصدر',simStart:'البداية',simDirected:'موجّه (Directed)',simData:'البيانات D',simGen:'المولّد G',simArr:'المصفوفة',simSeq:'القيم بالترتيب',simHeapT:'النوع',simOps:'العمليات (أرقام للإدخال، r للحذف)',
  simSchedNote:'اصطلاحات: الأولوية الأقل رقماً = الأعلى. في RR الوافد الجديد يدخل الطابور قبل العملية اللي خلص وقتها. التعادل يُكسر بوقت الوصول ثم الترتيب.',simGraphNote:'الجيران يُزارون بالترتيب الأبجدي/الرقمي.',
  savedT:'المحفوظة',savedOnly:'المحفوظة فقط',save1:'احفظ السؤال',savedList:'⭐ أسئلتي المحفوظة',savedQuiz:'كويز على المحفوظة',noSaved:'ما حفظت أسئلة بعد — اضغط ⭐ عند أي سؤال.',
  reportT:'🚩 بلّغ عن خطأ',repReason:'نوع المشكلة',repR:['الإجابة الصحيحة غلط','السؤال غير واضح','خطأ في الترجمة','خطأ إملائي','أخرى'],repNote:'ملاحظتك (اختياري)',repDone:'وصل البلاغ ✓ — أرسل قائمة البلاغات لـ Claude من الإعدادات',reportsT:'البلاغات',repCopy:'انسخ البلاغات',repClear:'امسح البلاغات',repCopied:'تم النسخ — الصقها في المحادثة مع Claude',noReports:'ما فيه بلاغات',
@@ -2382,7 +2396,7 @@ Object.assign(I18N.ar, {navTools:'المحاكيات',toolsT:'المحاكيات
  syncT:'☁️ الحفظ والمزامنة',snapT:'نسخ تلقائية داخلية (آخر 7 أيام)',snapRestore:'استرجاع',snapNone:'لا توجد نسخ بعد',snapRestored:'تم الاسترجاع ✓',
  fileT:'💻 ملف نسخ تلقائي (كروم/Edge في الكمبيوتر)',filePick:'اختر ملف النسخ',fileOn:'يحفظ تلقائياً في: {f}',fileResume:'فعّل الحفظ للملف',fileNo:'متصفحك ما يدعم هذي الميزة',
  gistT:'☁️ مزامنة سحابية عبر GitHub',gistHow:'1) افتح github.com/settings/tokens/new  2) اكتب اسم "StudyHub" واختر صلاحية gist فقط  3) Generate token وانسخه هنا. نفس المفتاح في كل أجهزتك = مزامنة تلقائية.',gistToken:'مفتاح GitHub (token)',gistConnect:'اربط',gistSyncNow:'زامن الحين',gistOff:'افصل',gistOk:'متصل ✓ آخر مزامنة: {t}',gistErr:'فشلت المزامنة: {e}',gistDone:'تمت المزامنة ✓',gistNever:'—'});
-Object.assign(I18N.en, {navTools:'Simulators',toolsT:'Interactive simulators',toolsDesc:'Enter your numbers and see the solution step by step — the same way you solve it in the exam.',simRun:'Run',simBad:'Invalid input — check the format.',simProcs:'Processes (name, arrival, burst, priority)',simAlg:'Algorithm',simQ:'Quantum (RR)',simRefs:'Reference string',simFrames:'Frames',simAlloc:'Allocation (one row per process)',simMax:'Max',simAvail:'Available',simReq:'Optional request (e.g. P1: 1 0 2)',simCidr:'Address/prefix',simSplit:'Split into N subnets (optional)',simEdgesW:'Edges (node node weight)',simEdges:'Edges (node node)',simSrc:'Source',simStart:'Start',simDirected:'Directed',simData:'Data D',simGen:'Generator G',simArr:'Array',simSeq:'Values in order',simHeapT:'Type',simOps:'Operations (numbers insert, r removes)',
+Object.assign(I18N.en, {bankBad:'Allocation cannot exceed Max, and values cannot be negative.',dvNeg:'Link cost cannot be negative.',ptBad:'The address has fewer bits than the page offset — use a larger address or a smaller page.',navTools:'Simulators',toolsT:'Interactive simulators',toolsDesc:'Enter your numbers and see the solution step by step — the same way you solve it in the exam.',simRun:'Run',simBad:'Invalid input — check the format.',simProcs:'Processes (name, arrival, burst, priority)',simAlg:'Algorithm',simQ:'Quantum (RR)',simRefs:'Reference string',simFrames:'Frames',simAlloc:'Allocation (one row per process)',simMax:'Max',simAvail:'Available',simReq:'Optional request (e.g. P1: 1 0 2)',simCidr:'Address/prefix',simSplit:'Split into N subnets (optional)',simEdgesW:'Edges (node node weight)',simEdges:'Edges (node node)',simSrc:'Source',simStart:'Start',simDirected:'Directed',simData:'Data D',simGen:'Generator G',simArr:'Array',simSeq:'Values in order',simHeapT:'Type',simOps:'Operations (numbers insert, r removes)',
  simSchedNote:'Conventions: lower number = higher priority. In RR, a newly arrived process enters the queue before the preempted one. Ties broken by arrival then input order.',simGraphNote:'Neighbors are visited in alphabetical/numeric order.',
  savedT:'Saved',savedOnly:'Saved only',save1:'Save question',savedList:'⭐ My saved questions',savedQuiz:'Quiz on saved',noSaved:'No saved questions yet — tap ⭐ on any question.',
  reportT:'🚩 Report a mistake',repReason:'Problem',repR:['Marked answer is wrong','Question is unclear','Translation error','Typo','Other'],repNote:'Your note (optional)',repDone:'Report saved ✓ — send the list to Claude from Settings',reportsT:'Reports',repCopy:'Copy reports',repClear:'Clear reports',repCopied:'Copied — paste it in your chat with Claude',noReports:'No reports',
@@ -2544,7 +2558,7 @@ function icsText(){
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//StudyHub//AR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:مذاكرتي', ...ev, 'END:VCALENDAR'].join('\r\n');
 }
 Object.assign(A_EXTRA6 = {}, {
-  runTool(){ const cur = TOOLS.find(x => x.id === VIEW.arg) || TOOLS[0], vals = toolIn(cur); document.querySelectorAll('[data-tool]').forEach(el => vals[el.dataset.tool] = el.type === 'checkbox' ? el.checked : el.value); render(); const o = $('#toolOut'); if (o) o.scrollIntoView({behavior:'smooth', block:'start'}); },
+  runTool(){ const cur = TOOLS.find(x => x.id === VIEW.arg) || TOOLS[0], vals = toolIn(cur), prev = {...vals}; document.querySelectorAll('[data-tool]').forEach(el => vals[el.dataset.tool] = el.type === 'checkbox' ? el.checked : el.value); modeExample(cur.id, prev, vals); render(); const o = $('#toolOut'); if (o) o.scrollIntoView({behavior:'smooth', block:'start'}); },
   resetTool(){ const cur = TOOLS.find(x => x.id === VIEW.arg) || TOOLS[0]; delete (UI.toolIn || {})[cur.id]; render(); },
   saveQ(el){ const id = el.dataset.id; if (S.saved[id]) delete S.saved[id]; else S.saved[id] = 1; save(); render(); },
   savedQuiz(){ startQuiz('review', shuffle(allQs().filter(q => S.saved[q.id])).slice(0, 40)); },
