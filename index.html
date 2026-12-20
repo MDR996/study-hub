@@ -167,6 +167,13 @@ main{padding:20px 0 40px}
 .md code,.opt code,.qq code,code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding:1px 6px;border-radius:6px;direction:ltr;unicode-bidi:isolate}
 .md pre{background:#0c1224;color:#e3e9ff;padding:13px 15px;border-radius:12px;overflow-x:auto;font-size:13px;line-height:1.55;text-align:left;direction:ltr}
 .md pre code{background:none;padding:0;color:inherit}
+.md li>ul,.md li>ol{margin:3px 0}
+.toc{background:var(--surface-2);border-radius:12px;padding:12px 16px;margin:12px 0}.toch{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.toc ol{margin:8px 0;columns:2;column-gap:28px}.toc li{break-inside:avoid;margin:5px 0}.toc .link{text-align:start;font-size:14px;padding:2px 0}.toct{font-weight:700}
+.sec{border:1px solid var(--border);border-radius:12px;margin:10px 0;scroll-margin-top:215px}.sec>summary{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;list-style:none;font-weight:700;font-size:16px}
+.sec>summary::-webkit-details-marker{display:none}.sec>summary .t{flex:1;min-width:0}.sec>summary .num{color:var(--a);font-family:var(--mono);font-size:14px}.ch.open .sec>summary .chev{color:var(--muted);transform:none;transition:transform .15s}.ch.open .sec[open]>summary .chev{transform:rotate(180deg)}.sec[open]>summary{border-bottom:1px solid var(--border)}
+.secb{padding:4px 16px 12px}.secb h2{font-size:15.5px}.sect{border:1px solid var(--a);border-radius:12px;padding:12px 16px;margin:14px 0;scroll-margin-top:215px;background:color-mix(in srgb,var(--a) 6%,transparent)}
+@media(max-width:640px){.toc ol{columns:1}.secb{padding:2px 12px 10px}.sec>summary{padding:11px 12px}}
 .md table{border-collapse:collapse;margin:10px 0;font-size:14px;display:block;overflow-x:auto;max-width:100%}
 .md th,.md td{border:1px solid var(--border);padding:6px 10px;text-align:start;vertical-align:top}.md th{background:var(--surface-2)}
 
@@ -603,18 +610,34 @@ function suggestion(){
 }
 
 /* ---------- markdown ---------- */
-const LTR_RUN = /[A-Za-z0-9][A-Za-z0-9 .\/:_()\[\]{}=+\-,'"<>!?%^|&#@$~]*[A-Za-z0-9)\]}'"%]|[A-Za-z0-9]/g;
+const LTR_RUN = /[(\[{]*[A-Za-z0-9][A-Za-z0-9 .\/:_()\[\]{}=+\-,'"<>!?%^|&#@$~]*[A-Za-z0-9)\]}'"%]|[A-Za-z0-9]/g;
+/* keep a bracket or quote outside the English run when its partner is outside, otherwise the pair shows reversed */
+function ltrCut(r){ const st = [], pair = {')':'(', ']':'[', '}':'{'}; let cut = r.length;
+  const gl = r.search(/[A-Za-z0-9)\]%] \((?=[A-Za-z])/); if (gl >= 0) cut = gl + 1;   /* "I/O (Burst Cycle)": the bracket belongs to the Arabic sentence */
+  r = r.slice(0, cut);
+  for (let i = 0; i < r.length; i++){ const c = r[i]; if ('([{'.includes(c)) st.push(i); else if (pair[c]){ if (st.length && r[st[st.length - 1]] === pair[c]) st.pop(); else { cut = i; break; } } }
+  if (st.length) cut = Math.min(cut, st[0]);
+  r = r.slice(0, cut); if (/["']$/.test(r) && r.split(r[r.length - 1]).length % 2 === 0) r = r.slice(0, -1);
+  return r.trimEnd(); }
 function bidiEsc(s){ s = String(s ?? ''); if (S.lang !== 'ar' || !/[\u0600-\u06FF]/.test(s)) return esc(s); let out = '', i = 0, m; LTR_RUN.lastIndex = 0;
-  while ((m = LTR_RUN.exec(s))){ out += esc(s.slice(i, m.index)) + '<bdi dir="ltr">' + esc(m[0]) + '</bdi>'; i = m.index + m[0].length; } return out + esc(s.slice(i)); }
+  const ar = x => esc(x.replace(/(^|\s)->(?=\s|$)/g, '$1←'));
+  while ((m = LTR_RUN.exec(s))){ if (/^[(\[{]/.test(m[0]) && !/^([(\[{])[^()\[\]{}]*[)\]}]\s*([+*\/=<>^-]|x\s)/.test(m[0])){ const k = m[0].search(/[A-Za-z0-9]/); m.index += k; m[0] = m[0].slice(k); }
+    const run = ltrCut(m[0]); out += ar(s.slice(i, m.index)) + '<bdi dir="ltr">' + esc(run.replace(/ -> /g, ' → ')) + '</bdi>'; i = LTR_RUN.lastIndex = m.index + run.length; } return out + ar(s.slice(i)); }
 function inl(s){ return String(s ?? '').split(/(`[^`]+`)/).map(p => p.startsWith('`') && p.endsWith('`') && p.length > 1 ? '<code>' + esc(p.slice(1, -1)) + '</code>' : bidiEsc(p)).join('').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); }
 const txt = s => inl(s);
 const dirOf = s => /[\u0600-\u06FF]/.test(s) ? 'auto' : 'ltr';
 function md(src){
   const blocks = [];
   src = String(src || '').replace(/```(\w*)\n?([\s\S]*?)```/g, (m, l, code) => { blocks.push(`<pre><code>${esc(code.replace(/\n$/, ''))}</code></pre>`); return `\n\u0000${blocks.length-1}\u0000\n`; });
-  const lines = src.split('\n'); let html = '', list = null, para = [], i = 0;
+  /* "1. a, 2. b, 3. c" written on one line → one item per line */
+  const splitNum = l => { const m = l.match(/^(\s*)1\. /); if (!m || !/[،,.؛;] 2\. .*[،,.؛;] 3\. /.test(l)) return l; const o = []; let rest = l, n = 2; for (;;){ const k = rest.search(new RegExp(`[،,.؛;] ${n}\\. `)); if (k < 0) break; o.push(rest.slice(0, k)); rest = m[1] + rest.slice(k + 2); n++; } return o.concat(rest).join('\n'); };
+  const lines = src.split('\n').map(splitNum).join('\n').split('\n'); let html = '', para = [], i = 0; const lst = [];
   const flush = () => { if (para.length){ html += `<p dir="auto">${para.map(inl).join('<br>')}</p>`; para = []; } };
-  const close = () => { if (list){ html += `</${list}>`; list = null; } };
+  const pop = () => { html += `</li></${lst.pop().tag}>`; }, close = () => { while (lst.length) pop(); };
+  const item = (pre, tag, n, body) => { flush(); const ind = pre.replace(/\t/g, '    ').length, top = () => lst[lst.length - 1];
+    while (lst.length && (ind < top().ind || (ind === top().ind && tag !== top().tag))) pop();
+    if (lst.length && ind === top().ind) html += '</li>'; else { html += `<${tag}${n > 1 ? ` start="${n}"` : ''}>`; lst.push({tag, ind}); }
+    html += `<li dir="auto">${inl(body)}`; };
   while (i < lines.length){
     const line = lines[i].trimEnd(); const m = line.match(/^\u0000(\d+)\u0000$/);
     if (m){ flush(); close(); html += blocks[+m[1]]; i++; continue; }
@@ -625,8 +648,8 @@ function md(src){
       html += tb + '</tbody></table>'; continue;
     }
     let mm;
-    if ((mm = line.match(/^\s*[-*•]\s+(.*)$/))){ flush(); if (list !== 'ul'){ close(); html += '<ul>'; list = 'ul'; } html += `<li dir="auto">${inl(mm[1])}</li>`; i++; continue; }
-    if ((mm = line.match(/^\s*\d+[.)]\s+(.*)$/))){ flush(); if (list !== 'ol'){ close(); html += '<ol>'; list = 'ol'; } html += `<li dir="auto">${inl(mm[1])}</li>`; i++; continue; }
+    if ((mm = line.match(/^(\s*)[-*•]\s+(.*)$/))){ item(mm[1], 'ul', 0, mm[2]); i++; continue; }
+    if ((mm = line.match(/^(\s*)(\d+)[.)]\s+(.*)$/))){ item(mm[1], 'ol', Number(mm[2]), mm[3]); i++; continue; }
     if ((mm = line.match(/^(#{1,4})\s+(.*)$/))){ flush(); close(); const lv = Math.min(4, mm[1].length); html += `<h${lv} dir="auto">${inl(mm[2])}</h${lv}>`; i++; continue; }
     if (!line.trim()){ flush(); close(); i++; continue; }
     close(); para.push(line); i++;
@@ -781,6 +804,26 @@ function scopeBox(sid, c){
     <ul style="margin:6px 0;padding-inline-start:20px">${sc.focus.map(f => `<li dir="auto">${t('repPage')} ${f.p}: ${esc(L(f))} <span class="muted" style="font-size:12.5px">(${t('slides')} ${f.s.join('، ')}${f.est ? ' · ' + t('scopeEst') : ''})</span></li>`).join('')}</ul>
     <button class="btn pri" data-a="scopeQuiz" data-s="${sid}" data-c="${c.id}" ${n ? '' : 'disabled'}>⭐ ${t('scopeQuizCh')} (${n})</button></div>`;
 }
+/* chapter template: contents → collapsible sections → exam points. Trial subjects only */
+const SEC_SUBS = new Set(['os']), TIPS_RE = /exam tips|نصائح/i;
+function secSplit(src){
+  const lines = String(src || '').split('\n'), out = []; let code = false, h1 = 0, cur = {t:'', b:[]}; out.push(cur);
+  lines.forEach(l => { if (/^\s*```/.test(l)) code = !code; else if (!code && /^#\s/.test(l)) h1++; });
+  const top = h1 > 1 ? 1 : 2; code = false;
+  for (const l of lines){ if (/^\s*```/.test(l)) code = !code; const m = code ? null : l.match(/^(#{1,4})\s+(.*)$/);
+    if (m && top === 2 && m[1].length === 1) continue;
+    if (m && (m[1].length <= top || TIPS_RE.test(m[2]))){ cur = {t:m[2], tip:TIPS_RE.test(m[2]), b:[]}; out.push(cur); } else cur.b.push(l); }
+  return out.map(x => ({t:x.t, tip:x.tip, b:x.b.join('\n').trim()})).filter(x => x.t || x.b);
+}
+const secOpen = id => { const o = UI.secOpen = UI.secOpen || {}; return o[id] || (o[id] = new Set([0])); };
+function secView(c, src){
+  const all = secSplit(src), intro = all.filter(x => !x.t), secs = all.filter(x => x.t && !x.tip), tips = all.filter(x => x.tip), op = secOpen(c.id), id = k => `sec-${c.id}-${k}`;
+  if (secs.length < 2) return md(src);
+  return `<nav class="toc noprint"><div class="toch"><b>${t('secToc')}</b><span><button class="link" data-a="secAll" data-c="${c.id}" data-k="1">${t('secOpenAll')}</button> · <button class="link" data-a="secAll" data-c="${c.id}" data-k="0">${t('secCloseAll')}</button></span></div>
+    <ol>${secs.map((x, k) => `<li><button class="link" data-a="secGo" data-c="${c.id}" data-k="${k}" dir="auto">${inl(x.t)}</button></li>`).join('')}</ol>${tips.length ? `<button class="link toct" data-a="secGo" data-c="${c.id}" data-k="tips">🎯 ${t('secTips')}</button>` : ''}</nav>
+  ${intro.map(x => md(x.b)).join('')}${secs.map((x, k) => `<details class="sec" id="${id(k)}" data-sec="${c.id}" ${op.has(k) ? 'open' : ''} ontoggle="secOpen('${c.id}')[this.open ? 'add' : 'delete'](${k})"><summary><span class="num">${k + 1}</span><span class="t" dir="auto">${inl(x.t)}</span><span class="chev">▾</span></summary><div class="secb">${md(x.b)}</div></details>`).join('')}
+  ${tips.map(x => `<section class="sect" id="${id('tips')}"><b>🎯 ${t('secTips')}</b>${md(x.b)}</section>`).join('')}`;
+}
 function vLearn(sub){
   const m = M(sub.id);
   const path = m.chapters.map((c, i) => `${i ? `<span class="ln ${S.done[c.id] && S.done[m.chapters[i-1].id] ? 'done' : ''}"></span>` : ''}<span class="node ${S.done[c.id] ? 'done' : ''}" data-a="jumpCh" data-c="${c.id}" title="${esc(L(c.title))}">${i+1}</span>`).join('');
@@ -794,7 +837,7 @@ function vLearn(sub){
       <button class="chk" data-a="toggleDone" data-c="${c.id}">${S.done[c.id] ? '✓' : ''}</button>
       <button class="cht" data-a="toggleOpen" data-c="${c.id}"><span class="num">${i+1}</span><span class="t" dir="auto">${esc(L(c.title))}${ex ? ` <span class="pill" style="font-size:11.5px">🚫 ${t('scopeOut')}</span>` : sc && sc.max ? ` <span class="pill" style="font-size:11.5px">✂️ ${t('scopePart1')}</span>` : sc && sc.focus.length ? ' ⭐' : ''}</span><span class="cnt">🔤${nt} · ❓${nq}</span><span class="chev">▾</span></button>
       ${S.edit ? `<button class="ib" data-a="editCh" data-s="${sub.id}" data-c="${c.id}">✏️</button><button class="ib" data-a="delCh" data-s="${sub.id}" data-c="${c.id}">🗑</button>` : ''}</div>
-      <div class="chb">${OPEN.has(c.id) ? `<div class="row noprint" style="justify-content:flex-end;margin-top:8px">${aiOn() ? `<button class="btn" data-a="aiChapter" data-s="${sub.id}" data-c="${c.id}">💬 ${t('aiAsk')}</button><button class="btn" data-a="aiGrade" data-s="${sub.id}" data-c="${c.id}">✍️ ${t('aiGradeT')}</button><button class="btn" data-a="aiOral" data-s="${sub.id}" data-c="${c.id}">🎤 ${t('aiOral')}</button><button class="btn" data-a="aiNew" data-s="${sub.id}" data-c="${c.id}">🔄 ${t('aiNewQ')}</button>` : ''}<button class="btn" data-a="reportItem" data-id="${c.id}">🚩 ${t('reportShort')}</button><button class="btn" data-a="mindMap" data-s="${sub.id}" data-c="${c.id}">🗺️ ${t('mindmap')}</button><button class="btn" data-a="speakCh" data-s="${sub.id}" data-c="${c.id}">🔊 ${t('listen')}</button></div>${scopeBox(sub.id, c)}<div class="md">${sm ? md(scopeMd(c, sm)) : `<p class="muted">${t('noSummary')}</p>`}</div><textarea class="note" data-note="${c.id}" placeholder="🗒 ${esc(t('notePh'))}" dir="auto">${esc(S.notes[c.id] || '')}</textarea>` : ''}
+      <div class="chb">${OPEN.has(c.id) ? `<div class="row noprint" style="justify-content:flex-end;margin-top:8px">${aiOn() ? `<button class="btn" data-a="aiChapter" data-s="${sub.id}" data-c="${c.id}">💬 ${t('aiAsk')}</button><button class="btn" data-a="aiGrade" data-s="${sub.id}" data-c="${c.id}">✍️ ${t('aiGradeT')}</button><button class="btn" data-a="aiOral" data-s="${sub.id}" data-c="${c.id}">🎤 ${t('aiOral')}</button><button class="btn" data-a="aiNew" data-s="${sub.id}" data-c="${c.id}">🔄 ${t('aiNewQ')}</button>` : ''}<button class="btn" data-a="reportItem" data-id="${c.id}">🚩 ${t('reportShort')}</button><button class="btn" data-a="mindMap" data-s="${sub.id}" data-c="${c.id}">🗺️ ${t('mindmap')}</button><button class="btn" data-a="speakCh" data-s="${sub.id}" data-c="${c.id}">🔊 ${t('listen')}</button></div>${scopeBox(sub.id, c)}<div class="md">${sm ? (SEC_SUBS.has(sub.id) ? secView(c, scopeMd(c, sm)) : md(scopeMd(c, sm))) : `<p class="muted">${t('noSummary')}</p>`}</div><textarea class="note" data-note="${c.id}" placeholder="🗒 ${esc(t('notePh'))}" dir="auto">${esc(S.notes[c.id] || '')}</textarea>` : ''}
         <div class="row" style="margin-top:12px"><a class="btn" href="#/s/${sub.id}/terms/${c.id}">🔤 ${t('tTerms')}</a><button class="btn" data-a="quickQuiz" data-s="${sub.id}" data-c="${c.id}">❓ ${t('startQuiz')}</button>${(m.slides.find(f => f.ch === c.id)) ? `<a class="btn" href="#/s/${sub.id}/slides/${c.id}">🗂 ${t('openSlides')}</a>` : ''}</div>
         ${c.source ? `<div class="src">📄 ${t('source')}: ${esc(c.source)}</div>` : ''}</div></div>`; }).join('')}</div>
     ${S.edit ? `<button class="btn add" data-a="addCh" data-s="${sub.id}">➕ ${t('addChapter')}</button>` : ''}
@@ -2387,7 +2430,7 @@ function viewTools(){
 }
 
 /* ================= v6 FEATURES ================= */
-Object.assign(I18N.ar, {bankBad:'Allocation ما يصير تكون أكبر من Max، وما فيه أرقام سالبة.',dvNeg:'تكلفة الرابط ما تكون سالبة.',ptBad:'عدد بتات العنوان أقل من بتات الإزاحة — كبّر العنوان أو صغّر الصفحة.',navTools:'المحاكيات',toolsT:'المحاكيات التفاعلية',toolsDesc:'أدخل أرقامك وشوف الحل خطوة بخطوة — نفس طريقة الحل في الاختبار.',simRun:'احسب',simBad:'المدخلات غير صحيحة — راجع الصيغة.',simProcs:'العمليات (الاسم، الوصول، مدة التنفيذ، الأولوية)',simAlg:'الخوارزمية',simQ:'الكوانتم (RR)',simRefs:'سلسلة المراجع',simFrames:'عدد الإطارات',simAlloc:'Allocation (سطر لكل عملية)',simMax:'Max',simAvail:'Available',simReq:'طلب اختياري (مثل: P1: 1 0 2)',simCidr:'العنوان/البادئة',simSplit:'تقسيم إلى عدد شبكات (اختياري)',simEdgesW:'الحواف (عقدة عقدة وزن)',simEdges:'الحواف (عقدة عقدة)',simSrc:'المصدر',simStart:'البداية',simDirected:'موجّه (Directed)',simData:'البيانات D',simGen:'المولّد G',simArr:'المصفوفة',simSeq:'القيم بالترتيب',simHeapT:'النوع',simOps:'العمليات (أرقام للإدخال، r للحذف)',
+Object.assign(I18N.ar, {secToc:'محتويات الشابتر',secOpenAll:'افتح الكل',secCloseAll:'اقفل الكل',secTips:'أهم النقاط للاختبار',bankBad:'Allocation ما يصير تكون أكبر من Max، وما فيه أرقام سالبة.',dvNeg:'تكلفة الرابط ما تكون سالبة.',ptBad:'عدد بتات العنوان أقل من بتات الإزاحة — كبّر العنوان أو صغّر الصفحة.',navTools:'المحاكيات',toolsT:'المحاكيات التفاعلية',toolsDesc:'أدخل أرقامك وشوف الحل خطوة بخطوة — نفس طريقة الحل في الاختبار.',simRun:'احسب',simBad:'المدخلات غير صحيحة — راجع الصيغة.',simProcs:'العمليات (الاسم، الوصول، مدة التنفيذ، الأولوية)',simAlg:'الخوارزمية',simQ:'الكوانتم (RR)',simRefs:'سلسلة المراجع',simFrames:'عدد الإطارات',simAlloc:'Allocation (سطر لكل عملية)',simMax:'Max',simAvail:'Available',simReq:'طلب اختياري (مثل: P1: 1 0 2)',simCidr:'العنوان/البادئة',simSplit:'تقسيم إلى عدد شبكات (اختياري)',simEdgesW:'الحواف (عقدة عقدة وزن)',simEdges:'الحواف (عقدة عقدة)',simSrc:'المصدر',simStart:'البداية',simDirected:'موجّه (Directed)',simData:'البيانات D',simGen:'المولّد G',simArr:'المصفوفة',simSeq:'القيم بالترتيب',simHeapT:'النوع',simOps:'العمليات (أرقام للإدخال، r للحذف)',
  simSchedNote:'اصطلاحات: الأولوية الأقل رقماً = الأعلى. في RR الوافد الجديد يدخل الطابور قبل العملية اللي خلص وقتها. التعادل يُكسر بوقت الوصول ثم الترتيب.',simGraphNote:'الجيران يُزارون بالترتيب الأبجدي/الرقمي.',
  savedT:'المحفوظة',savedOnly:'المحفوظة فقط',save1:'احفظ السؤال',savedList:'⭐ أسئلتي المحفوظة',savedQuiz:'كويز على المحفوظة',noSaved:'ما حفظت أسئلة بعد — اضغط ⭐ عند أي سؤال.',
  reportT:'🚩 بلّغ عن خطأ',repReason:'نوع المشكلة',repR:['الإجابة الصحيحة غلط','السؤال غير واضح','خطأ في الترجمة','خطأ إملائي','أخرى'],repNote:'ملاحظتك (اختياري)',repDone:'وصل البلاغ ✓ — أرسل قائمة البلاغات لـ Claude من الإعدادات',reportsT:'البلاغات',repCopy:'انسخ البلاغات',repClear:'امسح البلاغات',repCopied:'تم النسخ — الصقها في المحادثة مع Claude',noReports:'ما فيه بلاغات',
@@ -2396,7 +2439,7 @@ Object.assign(I18N.ar, {bankBad:'Allocation ما يصير تكون أكبر من
  syncT:'☁️ الحفظ والمزامنة',snapT:'نسخ تلقائية داخلية (آخر 7 أيام)',snapRestore:'استرجاع',snapNone:'لا توجد نسخ بعد',snapRestored:'تم الاسترجاع ✓',
  fileT:'💻 ملف نسخ تلقائي (كروم/Edge في الكمبيوتر)',filePick:'اختر ملف النسخ',fileOn:'يحفظ تلقائياً في: {f}',fileResume:'فعّل الحفظ للملف',fileNo:'متصفحك ما يدعم هذي الميزة',
  gistT:'☁️ مزامنة سحابية عبر GitHub',gistHow:'1) افتح github.com/settings/tokens/new  2) اكتب اسم "StudyHub" واختر صلاحية gist فقط  3) Generate token وانسخه هنا. نفس المفتاح في كل أجهزتك = مزامنة تلقائية.',gistToken:'مفتاح GitHub (token)',gistConnect:'اربط',gistSyncNow:'زامن الحين',gistOff:'افصل',gistOk:'متصل ✓ آخر مزامنة: {t}',gistErr:'فشلت المزامنة: {e}',gistDone:'تمت المزامنة ✓',gistNever:'—'});
-Object.assign(I18N.en, {bankBad:'Allocation cannot exceed Max, and values cannot be negative.',dvNeg:'Link cost cannot be negative.',ptBad:'The address has fewer bits than the page offset — use a larger address or a smaller page.',navTools:'Simulators',toolsT:'Interactive simulators',toolsDesc:'Enter your numbers and see the solution step by step — the same way you solve it in the exam.',simRun:'Run',simBad:'Invalid input — check the format.',simProcs:'Processes (name, arrival, burst, priority)',simAlg:'Algorithm',simQ:'Quantum (RR)',simRefs:'Reference string',simFrames:'Frames',simAlloc:'Allocation (one row per process)',simMax:'Max',simAvail:'Available',simReq:'Optional request (e.g. P1: 1 0 2)',simCidr:'Address/prefix',simSplit:'Split into N subnets (optional)',simEdgesW:'Edges (node node weight)',simEdges:'Edges (node node)',simSrc:'Source',simStart:'Start',simDirected:'Directed',simData:'Data D',simGen:'Generator G',simArr:'Array',simSeq:'Values in order',simHeapT:'Type',simOps:'Operations (numbers insert, r removes)',
+Object.assign(I18N.en, {secToc:'In this chapter',secOpenAll:'Open all',secCloseAll:'Close all',secTips:'Key points for the exam',bankBad:'Allocation cannot exceed Max, and values cannot be negative.',dvNeg:'Link cost cannot be negative.',ptBad:'The address has fewer bits than the page offset — use a larger address or a smaller page.',navTools:'Simulators',toolsT:'Interactive simulators',toolsDesc:'Enter your numbers and see the solution step by step — the same way you solve it in the exam.',simRun:'Run',simBad:'Invalid input — check the format.',simProcs:'Processes (name, arrival, burst, priority)',simAlg:'Algorithm',simQ:'Quantum (RR)',simRefs:'Reference string',simFrames:'Frames',simAlloc:'Allocation (one row per process)',simMax:'Max',simAvail:'Available',simReq:'Optional request (e.g. P1: 1 0 2)',simCidr:'Address/prefix',simSplit:'Split into N subnets (optional)',simEdgesW:'Edges (node node weight)',simEdges:'Edges (node node)',simSrc:'Source',simStart:'Start',simDirected:'Directed',simData:'Data D',simGen:'Generator G',simArr:'Array',simSeq:'Values in order',simHeapT:'Type',simOps:'Operations (numbers insert, r removes)',
  simSchedNote:'Conventions: lower number = higher priority. In RR, a newly arrived process enters the queue before the preempted one. Ties broken by arrival then input order.',simGraphNote:'Neighbors are visited in alphabetical/numeric order.',
  savedT:'Saved',savedOnly:'Saved only',save1:'Save question',savedList:'⭐ My saved questions',savedQuiz:'Quiz on saved',noSaved:'No saved questions yet — tap ⭐ on any question.',
  reportT:'🚩 Report a mistake',repReason:'Problem',repR:['Marked answer is wrong','Question is unclear','Translation error','Typo','Other'],repNote:'Your note (optional)',repDone:'Report saved ✓ — send the list to Claude from Settings',reportsT:'Reports',repCopy:'Copy reports',repClear:'Clear reports',repCopied:'Copied — paste it in your chat with Claude',noReports:'No reports',
@@ -2417,10 +2460,10 @@ function backupNag(){ if (gistOn() || FS.handle) return ''; const last = S.lastE
 
 /* mind map: chapter → summary sections (##) → bold terms in each section */
 function mmData(c){
-  const src = L(c.summary) || ''; const secs = []; let cur = null;
-  src.replace(/```[\s\S]*?```/g, '').split('\n').forEach(l => { const h = l.match(/^#{2,3}\s+(.*)/); if (h && !/exam tips|نصائح/i.test(h[1])){ cur = {t:h[1].replace(/\*\*/g, '').replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim(), k:[]}; secs.push(cur); }
+  const src = L(c.summary) || ''; const secs = []; let cur = null; const hre = (src.replace(/```[\s\S]*?```/g, '').match(/^#\s/gm) || []).length > 1 ? /^#{1,3}\s+(.*)/ : /^#{2,3}\s+(.*)/;
+  src.replace(/```[\s\S]*?```/g, '').split('\n').forEach(l => { const h = l.match(hre); if (h && !/exam tips|نصائح/i.test(h[1])){ cur = {t:h[1].replace(/\*\*/g, '').replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim(), k:[]}; secs.push(cur); }
     else if (cur){ (l.match(/\*\*([^*]{2,60})\*\*/g) || []).forEach(b => { const v = b.slice(2, -2).trim().replace(/[:：]$/, ''); if (v && !cur.k.includes(v) && cur.k.length < 5) cur.k.push(v); }); } });
-  return secs.slice(0, 10);
+  return secs.slice(0, 14);
 }
 function mindMapSVG(c){
   const secs = mmData(c); if (!secs.length) return `<p class="muted">—</p>`;
@@ -3000,6 +3043,8 @@ const A = {
   addSubject(){ subjectForm(null); }, editSubject(el){ subjectForm(getSub(sOf(el))); },
   toggleDone(el){ const id = el.dataset.c; S.done[id] = !S.done[id]; if (S.done[id]){ markActivity(); S.doneAt[id] = dkey(); } else delete S.doneAt[id]; save(); render(); },
   toggleOpen(el){ const id = el.dataset.c; OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id); render(); },
+  secGo(el){ const d = document.getElementById(`sec-${el.dataset.c}-${el.dataset.k}`); if (!d) return; if (d.tagName === 'DETAILS') d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); },
+  secAll(el){ document.querySelectorAll('details.sec').forEach(d => { if (d.dataset.sec === el.dataset.c) d.open = el.dataset.k === '1'; }); },
   jumpCh(el){ OPEN.add(el.dataset.c); UI.scrollTo = 'ch-' + el.dataset.c; render(); },
   addCh(el){ chapterForm(sOf(el), null); }, editCh(el){ chapterForm(sOf(el), chOf(sOf(el), el.dataset.c)); },
   delCh(el){ const sid = sOf(el), id = el.dataset.c; confirmBox(t('delChMsg'), () => delItem(sid, id)); },
