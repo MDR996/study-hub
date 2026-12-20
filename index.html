@@ -174,7 +174,8 @@ main{padding:20px 0 40px}
 .sec>summary::-webkit-details-marker{display:none}.sec>summary .t{flex:1;min-width:0}.sec>summary .num{color:var(--a);font-family:var(--mono);font-size:14px}.ch.open .sec>summary .chev{color:var(--muted);transform:none;transition:transform .15s}.ch.open .sec[open]>summary .chev{transform:rotate(180deg)}.sec[open]>summary{border-bottom:1px solid var(--border)}
 .secb{padding:4px 16px 12px}.secb h2{font-size:15.5px}.sect{border:1px solid var(--a);border-radius:12px;padding:12px 16px;margin:14px 0;scroll-margin-top:215px;background:color-mix(in srgb,var(--a) 6%,transparent)}
 @media(max-width:640px){.toc ol{columns:1}.secb{padding:2px 12px 10px}.sec>summary{padding:11px 12px}}
-body.dark .toc .link,body.focus .toc .link,body.dark .sec>summary .num,body.focus .sec>summary .num,body.dark .md h2,body.focus .md h2{color:color-mix(in srgb,var(--a) 55%,#fff)}
+.secsl{display:inline-block;margin:8px 0 2px;font-size:13px;font-weight:600;color:var(--a);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:3px 12px}.slc{font-size:13px;font-weight:400}.slg .sec{margin-top:0}.slidx{margin:8px 0 0;padding-inline-start:20px;font-size:14px}.slidx li{margin:4px 0}.slidx a{color:var(--a)}
+body.dark .secsl,body.focus .secsl,body.dark .slidx a,body.focus .slidx a,body.dark .toc .link,body.focus .toc .link,body.dark .sec>summary .num,body.focus .sec>summary .num,body.dark .md h2,body.focus .md h2{color:color-mix(in srgb,var(--a) 55%,#fff)}
 .md table{border-collapse:collapse;margin:10px 0;font-size:14px;display:block;overflow-x:auto;max-width:100%}
 .md th,.md td{border:1px solid var(--border);padding:6px 10px;text-align:start;vertical-align:top}.md th{background:var(--surface-2)}
 
@@ -257,7 +258,7 @@ body.dark .toc .link,body.focus .toc .link,body.dark .sec>summary .num,body.focu
 @media(max-width:800px){.sl-files{position:static;flex-direction:row;overflow-x:auto;max-height:none}}
 .slf{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:8px 12px;text-align:start;cursor:pointer;font-size:13.5px;flex:none}
 .slf.on{border-color:var(--a);background:color-mix(in srgb,var(--a) 8%,var(--surface));font-weight:600}
-.slide{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 16px;margin-bottom:10px;scroll-margin-top:200px}
+.slide{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 16px;margin-bottom:10px;scroll-margin-top:215px}
 .slide.hl{border-color:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)}
 .slide .sn{font-family:var(--mono);font-size:12px;color:var(--a);font-weight:700}
 .slide .stt{font-weight:700;margin:2px 0 6px}.slide pre{white-space:pre-wrap;font-family:inherit;font-size:14px;margin:0;color:var(--text);line-height:1.7}
@@ -697,7 +698,7 @@ function render(){ try{ aiFabSync(); }catch(e){}
   app.innerHTML = html;
   $('#footer').innerHTML = `<span>${t('footer')} · ${FULL ? t('fullNote') : t('publicNote')}</span><span class="row"><button class="btn" data-a="reportGeneral">🚩 ${t('reportShort')}</button><button class="btn" data-a="exportData">⬇️ ${t('exportBtn')}</button><button class="btn" data-a="importData">⬆️ ${t('importBtn')}</button></span>`;
   applyFont(); applyFocus(); renderFocusText(); tick();
-  if (UI.scrollTo){ const el = document.getElementById(UI.scrollTo); UI.scrollTo = null; if (el){ el.classList.add('hl'); setTimeout(() => el.scrollIntoView({behavior:'smooth', block:'center'}), 60); } }
+  if (UI.scrollTo){ const el = document.getElementById(UI.scrollTo); UI.scrollTo = null; if (el){ el.classList.add('hl'); setTimeout(() => el.scrollIntoView({behavior:'smooth', block:el.matches('.sec,.slide') ? 'start' : 'center'}), 60); } }
 }
 function renderTop(){
   const q = VIEW.name === 'search' ? VIEW.q : '';
@@ -816,13 +817,44 @@ function secSplit(src){
     if (m && (m[1].length <= top || TIPS_RE.test(m[2]))){ cur = {t:m[2], tip:TIPS_RE.test(m[2]), b:[]}; out.push(cur); } else cur.b.push(l); }
   return out.map(x => ({t:x.t, tip:x.tip, b:x.b.join('\n').trim()})).filter(x => x.t || x.b);
 }
+/* slide numbers behind each section, in section order: one space-separated entry per section, "2-9,12" for several ranges */
+const SEC_SL = {
+  'net:ch01':'2-4 5-6 8-19 20-22 24-34 35-43 45-56 58-62 64-73', 'net:ch02':'2-9 10-14 16-49 51-55 57-70 72-80',
+  'net:ch03':'2-6 8-16 18-29 31-68 70-94 96-108 110-125', 'net:ch04':'2-6 8-30 32-48 50-54 55-60',
+  'net:ch05':'2-5 7-9 11-28 30-50 52-56 57-58 60-74 76-95 97-98', 'net:ch06':'2-7 9-13 15-34 36-48 50-55 57-68 70-76',
+  'dsa:ch01':'2-3 4-5 6-7 8-11 12-13 14 15 16-20', 'dsa:ch02':'2-3 4 5-7 8-12 13-15 16-20 21,25-26 22-24,27 28-38',
+  'dsa:ch03':'2-4 5-10 11-12 13-15 16-17 18-23 24 25-29 30 31', 'dsa:ch04':'2-4 5 6 7-19 20-21 22-29',
+  'dsa:ch05':'3-5 6-29,33-37 38-49 50-73 30-32', 'dsa:ch06':'2-7 8-14 15-19 20-21 22-27 28-38 39-41 42-43',
+  'dsa:ch07':'2 3 4-9 10,15 11-14 16-23 24', 'dsa:ch08':'2 3-8 9-13 14 15-25,36 26-35,37-43 44',
+  'dsa:ch09':'2-4 5 6-12 13 14', 'dsa:ch10':'2-10 11-14 15-18,25 19-24,26 27-38 39 40-46',
+  'dsa:ch11':'2-5 6-8 9-12 13-30 31 32', 'dsa:ch12':'2-3 4-5 6-7 8-13 14-18 19-25 26-28 29-31 32-34',
+  'sc:ch01':'2 3-8 9-10 11-12 13 14-18 19-27 28-30', 'sc:ch02':'2-3 4-5 6 7-10 11-12 13-17 18-26 27-34 35-47 48-57',
+  'sc:ch03':'2 3,7-8 4-6 9-20 21-36 37-45 46-67', 'sc:ch04':'2-6 7-9 10-15 16-18 19-26 27 28-35 36-38 39-41 42-46 47-56 57-68',
+  'sc:ch05':'2 3-4 5-8 9-12 13-15 16-18 19-26 27 28 29-31 32 33-35', 'sc:ch06':'2 3 4-7 8-12 13-17 18-22 23 24-31 32',
+  'sc:ch07':'3-4 5 6-19 20-23 24-28 29-34 35-42', 'sc:ch08':'3 4 5-11 12-15 16-21 22-25 26-32',
+  'sc:ch09':'3-4 5-7 8-11 12-15 16-17 18-27 28-33 34-37 38', 'sc:ch10':'2-3 4-7 8-13 14-15 16-17 18-20 21-23 24',
+  'os:ch01':'3-5 6-14 15-17 18-21 22-30 31-32 33 34-39', 'os:ch02':'3-6 7-10 11-15 16-26',
+  'os:ch03':'4 5-7 8-10 11-13 14-18 19-23', 'os:ch04':'4-10 11-12 13-32 33-34',
+  'os:ch05':'4-14 15-20 21-23 24-27 28-30 31-51', 'os:ch06':'3 4-7 8-12 13-14',
+  'os:ch07':'4 5-6 7-14 15 16-18 19-28', 'os:ch08':'4-11 12-21 22-25 26-36 37-47', 'os:ch09':'4 5-7 8-15 16-28 29-30',
+  'hci:ch01':'3 4 5 6 7-11 12-13 14 15-17 18-25', 'hci:ch02':'3 4 5 6 7 8-12', 'hci:ch03':'2-3 4-6 7-9 10 11-16 17-18',
+  'hci:ch04':'2-3 4-5 6-11 12-13 14 15-16 17 18-19 20-21 22-23 24 25', 'hci:ch05':'2,20 3 4-8 9-14 15-18 19',
+  'hci:ch06':'3 4 5-8 9-14 15-17 18-21', 'hci:ch07':'3-5 6 7-13 14 15 16-18', 'hci:ch08':'3 4-11 12 13-17',
+  'hci:ch09':'3 4 5 6 7 8 9 10 11-12 13 14-15 16', 'hci:ch10':'2 4-5 6-8 9 10-11 12-13 14-20 21-32 33-36 37-42',
+  'hci:ch11':'2 3 4 5 6 7 8 9 10 11 12 13 14', 'hci:ch12':'3-4 5-8 9-16 17-18 19-21 22 23-24'
+};
+const secNames = c => secSplit(L(c.summary)).filter(x => x.t && !x.tip).map(x => x.t);
+/* [[[from, to], …], …] per section, or null when the chapter has no map or its sections were edited */
+function secSlides(c){ const e = SEC_SL[c.id] && SEC_SL[c.id].split(' '); if (!e || e.length !== secNames(c).length) return null;
+  return e.map(x => x.split(',').map(r => { const [a, b] = r.split('-').map(Number); return [a, b || a]; })); }
+const slRange = r => `<bdi dir="ltr">${r.map(([a, b]) => a === b ? a : a + '–' + b).join(', ')}</bdi>`;
 const secOpen = id => { const o = UI.secOpen = UI.secOpen || {}; return o[id] || (o[id] = new Set([0])); };
 function secView(c, src){
-  const all = secSplit(src), intro = all.filter(x => !x.t), secs = all.filter(x => x.t && !x.tip), tips = all.filter(x => x.tip), op = secOpen(c.id), id = k => `sec-${c.id}-${k}`;
+  const all = secSplit(src), intro = all.filter(x => !x.t), secs = all.filter(x => x.t && !x.tip), tips = all.filter(x => x.tip), op = secOpen(c.id), sl = secSlides(c), sid = c.id.split(':')[0], id = k => `sec-${c.id}-${k}`;
   if (secs.length < 2) return md(src);
   return `<nav class="toc noprint"><div class="toch"><b>${t('secToc')}</b><span><button class="link" data-a="secAll" data-c="${c.id}" data-k="1">${t('secOpenAll')}</button> · <button class="link" data-a="secAll" data-c="${c.id}" data-k="0">${t('secCloseAll')}</button></span></div>
     <ol>${secs.map((x, k) => `<li><button class="link" data-a="secGo" data-c="${c.id}" data-k="${k}" dir="auto">${inl(x.t)}</button></li>`).join('')}</ol>${tips.length ? `<button class="link toct" data-a="secGo" data-c="${c.id}" data-k="tips">🎯 ${t('secTips')}</button>` : ''}</nav>
-  ${intro.map(x => md(x.b)).join('')}${secs.map((x, k) => `<details class="sec" id="${id(k)}" data-sec="${c.id}" ${op.has(k) ? 'open' : ''} ontoggle="secOpen('${c.id}')[this.open ? 'add' : 'delete'](${k})"><summary><span class="num">${k + 1}</span><span class="t" dir="auto">${inl(x.t)}</span><span class="chev">▾</span></summary><div class="secb">${md(x.b)}</div></details>`).join('')}
+  ${intro.map(x => md(x.b)).join('')}${secs.map((x, k) => `<details class="sec" id="${id(k)}" data-sec="${c.id}" ${op.has(k) ? 'open' : ''} ontoggle="secOpen('${c.id}')[this.open ? 'add' : 'delete'](${k})"><summary><span class="num">${k + 1}</span><span class="t" dir="auto">${inl(x.t)}</span><span class="chev">▾</span></summary><div class="secb">${sl ? `<a class="secsl noprint" href="#/s/${sid}/slides/${c.id}/${sl[k][0][0]}">🗂 ${t('tSlides')} ${slRange(sl[k])}</a>` : ''}${md(x.b)}</div></details>`).join('')}
   ${tips.map(x => `<section class="sect" id="${id('tips')}"><b>🎯 ${t('secTips')}</b>${md(x.b)}</section>`).join('')}`;
 }
 function vLearn(sub){
@@ -976,10 +1008,19 @@ function qzResult(){
 }
 
 /* slides */
+function slIndex(sid, c){ const sl = secSlides(c); return sl ? `<ol class="slidx">${secNames(c).map((n, k) => `<li><a href="#/s/${sid}/learn/${c.id}/${k}" dir="auto">${inl(n)}</a> <span class="muted">${t('tSlides')} ${slRange(sl[k])}</span></li>`).join('')}</ol>` : ''; }
+/* slides of one file grouped under the sections of its chapter; what belongs to no section (cover, roadmap) goes last */
+function slGroups(sid, f, one){
+  const c = chOf(sid, f.ch), sl = c && secSlides(c); if (!sl) return f.list.map(one).join('');
+  const names = secNames(c), op = secOpen('sl:' + c.id), at = n => sl.findIndex(r => r.some(([a, b]) => n >= a && n <= b)), g = names.map(() => []), rest = [];
+  f.list.forEach(s => { const k = at(Number(s[0])); (k < 0 ? rest : g[k]).push(s); });
+  const box = (k, num, name, list, extra) => `<details class="sec" ${op.has(k) ? 'open' : ''} ontoggle="secOpen('sl:${c.id}')[this.open ? 'add' : 'delete'](${k})"><summary><span class="num">${num}</span><span class="t" dir="auto">${name}</span><span class="muted slc">${extra}</span><span class="chev">▾</span></summary><div class="secb">${k < names.length ? `<a class="secsl" href="#/s/${sid}/learn/${c.id}/${k}">📖 ${t('tLearn')}</a>` : ''}${list.map(one).join('')}</div></details>`;
+  return g.map((list, k) => box(k, k + 1, inl(names[k]), list, slRange(sl[k]))).join('') + (rest.length ? box(names.length, '·', t('slRest'), rest, rest.length) : '');
+}
 function vSlides(sub){
   const sid = sub.id, m = M(sid);
   if (!FULL || !m.slides.length){
-    const refs = m.chapters.map((c, i) => `<div class="it"><div class="x"><b dir="auto">${i+1}. ${esc(L(c.title))}</b><div class="s">📄 ${esc(c.source || '')}</div></div></div>`).join('');
+    const refs = m.chapters.map((c, i) => `<div class="it"><div class="x"><b dir="auto">${i+1}. ${esc(L(c.title))}</b><div class="s">📄 ${esc(c.source || '')}</div>${slIndex(sid, c)}</div></div>`).join('');
     return `<div class="notice">${ENC ? t('slidesLocked') : t('slidesPublic')}</div><div class="il">${refs}</div>`;
   }
   let fi = UI.slFile && UI.slFile[sid] != null ? UI.slFile[sid] : 0;
@@ -987,9 +1028,10 @@ function vSlides(sub){
   UI.slFile = UI.slFile || {}; UI.slFile[sid] = fi;
   const f = m.slides[fi] || m.slides[0], q = norm((UI.slQ || '').trim());
   const list = f.list.filter(s => !q || norm(s[1] + ' ' + s[2]).includes(q));
+  const one = s => `<div class="slide" id="sl-${sid}-${fi}-${s[0]}"><div class="sn">${fill(t('slideN'), {n:s[0]})}</div>${s[1] ? `<div class="stt" dir="auto">${q ? snippet(s[1], q) : esc(s[1])}</div>` : ''}<pre dir="auto">${q ? hlAll(s[2], q) : esc(s[2])}</pre></div>`;
   return `<div class="notice">${t('slidesNotice')}</div><div class="tool"><input type="search" id="slQ" placeholder="${esc(t('slideSearch'))}" value="${esc(UI.slQ || '')}"></div>
   <div class="sl-layout"><div class="sl-files">${m.slides.map((x, i) => `<button class="slf ${i === fi ? 'on' : ''}" data-a="slFile" data-s="${sid}" data-k="${i}"><b>${i+1}.</b> ${esc(L((chOf(sid, x.ch)||{}).title) || x.file)}<div class="muted" style="font-size:11.5px">${esc(x.file)} · ${x.list.length}</div></button>`).join('')}</div>
-  <div>${list.map(s => `<div class="slide" id="sl-${sid}-${fi}-${s[0]}"><div class="sn">${fill(t('slideN'), {n:s[0]})}</div>${s[1] ? `<div class="stt" dir="auto">${q ? snippet(s[1], q) : esc(s[1])}</div>` : ''}<pre dir="auto">${q ? hlAll(s[2], q) : esc(s[2])}</pre></div>`).join('') || `<div class="empty">${t('noResults')}</div>`}</div></div>`;
+  <div class="ch open slg">${(q ? list.map(one).join('') : slGroups(sid, f, one)) || `<div class="empty">${t('noResults')}</div>`}</div></div>`;
 }
 function hlAll(text, q){ const nt = norm(text); let out = '', i = 0, j; if (!q) return esc(text); while ((j = nt.indexOf(q, i)) >= 0){ out += esc(text.slice(i, j)) + '<mark>' + esc(text.slice(j, j + q.length)) + '</mark>'; i = j + q.length; } return out + esc(text.slice(i)); }
 
@@ -2431,7 +2473,7 @@ function viewTools(){
 }
 
 /* ================= v6 FEATURES ================= */
-Object.assign(I18N.ar, {secToc:'محتويات الشابتر',secOpenAll:'افتح الكل',secCloseAll:'اقفل الكل',secTips:'أهم النقاط للاختبار',bankBad:'Allocation ما يصير تكون أكبر من Max، وما فيه أرقام سالبة.',dvNeg:'تكلفة الرابط ما تكون سالبة.',ptBad:'عدد بتات العنوان أقل من بتات الإزاحة — كبّر العنوان أو صغّر الصفحة.',navTools:'المحاكيات',toolsT:'المحاكيات التفاعلية',toolsDesc:'أدخل أرقامك وشوف الحل خطوة بخطوة — نفس طريقة الحل في الاختبار.',simRun:'احسب',simBad:'المدخلات غير صحيحة — راجع الصيغة.',simProcs:'العمليات (الاسم، الوصول، مدة التنفيذ، الأولوية)',simAlg:'الخوارزمية',simQ:'الكوانتم (RR)',simRefs:'سلسلة المراجع',simFrames:'عدد الإطارات',simAlloc:'Allocation (سطر لكل عملية)',simMax:'Max',simAvail:'Available',simReq:'طلب اختياري (مثل: P1: 1 0 2)',simCidr:'العنوان/البادئة',simSplit:'تقسيم إلى عدد شبكات (اختياري)',simEdgesW:'الحواف (عقدة عقدة وزن)',simEdges:'الحواف (عقدة عقدة)',simSrc:'المصدر',simStart:'البداية',simDirected:'موجّه (Directed)',simData:'البيانات D',simGen:'المولّد G',simArr:'المصفوفة',simSeq:'القيم بالترتيب',simHeapT:'النوع',simOps:'العمليات (أرقام للإدخال، r للحذف)',
+Object.assign(I18N.ar, {slRest:'الغلاف والفهرس والملخص',secToc:'محتويات الشابتر',secOpenAll:'افتح الكل',secCloseAll:'اقفل الكل',secTips:'أهم النقاط للاختبار',bankBad:'Allocation ما يصير تكون أكبر من Max، وما فيه أرقام سالبة.',dvNeg:'تكلفة الرابط ما تكون سالبة.',ptBad:'عدد بتات العنوان أقل من بتات الإزاحة — كبّر العنوان أو صغّر الصفحة.',navTools:'المحاكيات',toolsT:'المحاكيات التفاعلية',toolsDesc:'أدخل أرقامك وشوف الحل خطوة بخطوة — نفس طريقة الحل في الاختبار.',simRun:'احسب',simBad:'المدخلات غير صحيحة — راجع الصيغة.',simProcs:'العمليات (الاسم، الوصول، مدة التنفيذ، الأولوية)',simAlg:'الخوارزمية',simQ:'الكوانتم (RR)',simRefs:'سلسلة المراجع',simFrames:'عدد الإطارات',simAlloc:'Allocation (سطر لكل عملية)',simMax:'Max',simAvail:'Available',simReq:'طلب اختياري (مثل: P1: 1 0 2)',simCidr:'العنوان/البادئة',simSplit:'تقسيم إلى عدد شبكات (اختياري)',simEdgesW:'الحواف (عقدة عقدة وزن)',simEdges:'الحواف (عقدة عقدة)',simSrc:'المصدر',simStart:'البداية',simDirected:'موجّه (Directed)',simData:'البيانات D',simGen:'المولّد G',simArr:'المصفوفة',simSeq:'القيم بالترتيب',simHeapT:'النوع',simOps:'العمليات (أرقام للإدخال، r للحذف)',
  simSchedNote:'اصطلاحات: الأولوية الأقل رقماً = الأعلى. في RR الوافد الجديد يدخل الطابور قبل العملية اللي خلص وقتها. التعادل يُكسر بوقت الوصول ثم الترتيب.',simGraphNote:'الجيران يُزارون بالترتيب الأبجدي/الرقمي.',
  savedT:'المحفوظة',savedOnly:'المحفوظة فقط',save1:'احفظ السؤال',savedList:'⭐ أسئلتي المحفوظة',savedQuiz:'كويز على المحفوظة',noSaved:'ما حفظت أسئلة بعد — اضغط ⭐ عند أي سؤال.',
  reportT:'🚩 بلّغ عن خطأ',repReason:'نوع المشكلة',repR:['الإجابة الصحيحة غلط','السؤال غير واضح','خطأ في الترجمة','خطأ إملائي','أخرى'],repNote:'ملاحظتك (اختياري)',repDone:'وصل البلاغ ✓ — أرسل قائمة البلاغات لـ Claude من الإعدادات',reportsT:'البلاغات',repCopy:'انسخ البلاغات',repClear:'امسح البلاغات',repCopied:'تم النسخ — الصقها في المحادثة مع Claude',noReports:'ما فيه بلاغات',
@@ -2440,7 +2482,7 @@ Object.assign(I18N.ar, {secToc:'محتويات الشابتر',secOpenAll:'اف�
  syncT:'☁️ الحفظ والمزامنة',snapT:'نسخ تلقائية داخلية (آخر 7 أيام)',snapRestore:'استرجاع',snapNone:'لا توجد نسخ بعد',snapRestored:'تم الاسترجاع ✓',
  fileT:'💻 ملف نسخ تلقائي (كروم/Edge في الكمبيوتر)',filePick:'اختر ملف النسخ',fileOn:'يحفظ تلقائياً في: {f}',fileResume:'فعّل الحفظ للملف',fileNo:'متصفحك ما يدعم هذي الميزة',
  gistT:'☁️ مزامنة سحابية عبر GitHub',gistHow:'1) افتح github.com/settings/tokens/new  2) اكتب اسم "StudyHub" واختر صلاحية gist فقط  3) Generate token وانسخه هنا. نفس المفتاح في كل أجهزتك = مزامنة تلقائية.',gistToken:'مفتاح GitHub (token)',gistConnect:'اربط',gistSyncNow:'زامن الحين',gistOff:'افصل',gistOk:'متصل ✓ آخر مزامنة: {t}',gistErr:'فشلت المزامنة: {e}',gistDone:'تمت المزامنة ✓',gistNever:'—'});
-Object.assign(I18N.en, {secToc:'In this chapter',secOpenAll:'Open all',secCloseAll:'Close all',secTips:'Key points for the exam',bankBad:'Allocation cannot exceed Max, and values cannot be negative.',dvNeg:'Link cost cannot be negative.',ptBad:'The address has fewer bits than the page offset — use a larger address or a smaller page.',navTools:'Simulators',toolsT:'Interactive simulators',toolsDesc:'Enter your numbers and see the solution step by step — the same way you solve it in the exam.',simRun:'Run',simBad:'Invalid input — check the format.',simProcs:'Processes (name, arrival, burst, priority)',simAlg:'Algorithm',simQ:'Quantum (RR)',simRefs:'Reference string',simFrames:'Frames',simAlloc:'Allocation (one row per process)',simMax:'Max',simAvail:'Available',simReq:'Optional request (e.g. P1: 1 0 2)',simCidr:'Address/prefix',simSplit:'Split into N subnets (optional)',simEdgesW:'Edges (node node weight)',simEdges:'Edges (node node)',simSrc:'Source',simStart:'Start',simDirected:'Directed',simData:'Data D',simGen:'Generator G',simArr:'Array',simSeq:'Values in order',simHeapT:'Type',simOps:'Operations (numbers insert, r removes)',
+Object.assign(I18N.en, {slRest:'Cover, outline and summary',secToc:'In this chapter',secOpenAll:'Open all',secCloseAll:'Close all',secTips:'Key points for the exam',bankBad:'Allocation cannot exceed Max, and values cannot be negative.',dvNeg:'Link cost cannot be negative.',ptBad:'The address has fewer bits than the page offset — use a larger address or a smaller page.',navTools:'Simulators',toolsT:'Interactive simulators',toolsDesc:'Enter your numbers and see the solution step by step — the same way you solve it in the exam.',simRun:'Run',simBad:'Invalid input — check the format.',simProcs:'Processes (name, arrival, burst, priority)',simAlg:'Algorithm',simQ:'Quantum (RR)',simRefs:'Reference string',simFrames:'Frames',simAlloc:'Allocation (one row per process)',simMax:'Max',simAvail:'Available',simReq:'Optional request (e.g. P1: 1 0 2)',simCidr:'Address/prefix',simSplit:'Split into N subnets (optional)',simEdgesW:'Edges (node node weight)',simEdges:'Edges (node node)',simSrc:'Source',simStart:'Start',simDirected:'Directed',simData:'Data D',simGen:'Generator G',simArr:'Array',simSeq:'Values in order',simHeapT:'Type',simOps:'Operations (numbers insert, r removes)',
  simSchedNote:'Conventions: lower number = higher priority. In RR, a newly arrived process enters the queue before the preempted one. Ties broken by arrival then input order.',simGraphNote:'Neighbors are visited in alphabetical/numeric order.',
  savedT:'Saved',savedOnly:'Saved only',save1:'Save question',savedList:'⭐ My saved questions',savedQuiz:'Quiz on saved',noSaved:'No saved questions yet — tap ⭐ on any question.',
  reportT:'🚩 Report a mistake',repReason:'Problem',repR:['Marked answer is wrong','Question is unclear','Translation error','Typo','Other'],repNote:'Your note (optional)',repDone:'Report saved ✓ — send the list to Claude from Settings',reportsT:'Reports',repCopy:'Copy reports',repClear:'Clear reports',repCopied:'Copied — paste it in your chat with Claude',noReports:'No reports',
@@ -3161,8 +3203,8 @@ function toast(m){ const el = $('#toast'); el.textContent = m; el.classList.add(
 function route(){
   const raw = location.hash.slice(1) || '/', parts = raw.split('/').filter(Boolean).map(decodeURIComponent), prev = VIEW;
   if (parts[0] === 's' && getSub(parts[1])){ VIEW = {name:'subject', id:parts[1], tab:parts[2] || 'learn', arg:parts[3] || ''};
-    if (VIEW.tab === 'learn' && VIEW.arg){ OPEN.add(VIEW.arg); UI.scrollTo = 'ch-' + VIEW.arg; }
-    if (VIEW.tab === 'slides' && parts[4]){ const m = M(VIEW.id), fi = m.slides.findIndex(f => f.ch === VIEW.arg); UI.slQ = ''; if (fi >= 0) UI.scrollTo = `sl-${VIEW.id}-${fi}-${parts[4]}`; }
+    if (VIEW.tab === 'learn' && VIEW.arg){ OPEN.add(VIEW.arg); UI.scrollTo = 'ch-' + VIEW.arg; if (parts[4]){ secOpen(VIEW.arg).add(Number(parts[4])); UI.scrollTo = `sec-${VIEW.arg}-${parts[4]}`; } }
+    if (VIEW.tab === 'slides' && parts[4]){ const m = M(VIEW.id), fi = m.slides.findIndex(f => f.ch === VIEW.arg); UI.slQ = ''; const c = chOf(VIEW.id, VIEW.arg), sl = c && secSlides(c); if (sl){ const n = Number(parts[4]), k = sl.findIndex(r => r.some(([a, b]) => n >= a && n <= b)); secOpen('sl:' + c.id).add(k < 0 ? sl.length : k); } if (fi >= 0) UI.scrollTo = `sl-${VIEW.id}-${fi}-${parts[4]}`; }
   }
   else if (parts[0] === 'search' && parts[1]) VIEW = {name:'search', q:parts.slice(1).join('/')};
   else if (parts[0] === 'mix') VIEW = {name:'mix'};
