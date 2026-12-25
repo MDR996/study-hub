@@ -11,7 +11,7 @@ for (const [ch, x] of Object.entries(X.chapters)){
   const put = (key, p, items, make) => {
     c[key] = c[key].filter(i => +i.id.split(':')[2].slice(1) < f[p]);
     if (c[key].length !== f[p]) throw new Error(`${id} ${key}: ${c[key].length} original items, expected ${f[p]}`);
-    items.forEach((it, i) => c[key].push(Object.assign({id: `${id}:${p}${f[p] + i}`}, make(it))));
+    items.forEach((it, i) => c[key].push(Object.assign({id: `${id}:${p}${f[p] + i}`}, make(it), c.scope && c.scope.excluded ? {out: true} : {})));
   };
   put('questions', 'q', x.q, ([difficulty, slides, q, opts, ex]) => {
     if (opts.length !== 4 || new Set(opts.map(o => o[1])).size !== 4 || opts[0].length !== 2 || opts.slice(1).some(o => o.length !== 4)) throw new Error('bad options: ' + q[1]);
