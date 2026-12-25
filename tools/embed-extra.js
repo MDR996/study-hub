@@ -16,7 +16,7 @@ for (const [ch, x] of Object.entries(X.chapters)){
   put('questions', 'q', x.q, ([difficulty, slides, q, opts, ex]) => {
     if (opts.length !== 4 || new Set(opts.map(o => o[1])).size !== 4 || opts[0].length !== 2 || opts.slice(1).some(o => o.length !== 4)) throw new Error('bad options: ' + q[1]);
     const at = nq++ % 4, o = opts.slice(1); o.splice(at, 0, opts[0]);
-    return {kind: 'q', chapter: id, type: 'scenario', difficulty, q: two(q), options: o.map(k => two(k)), correct: at, explain: two(ex), why: o.map(k => k.length === 4 ? {ar: k[2], en: k[3]} : null), slides};
+    return {kind: 'q', chapter: id, type: /```/.test(q[1]) ? 'code' : 'scenario', difficulty, q: two(q), options: o.map(k => two(k)), correct: at, explain: two(ex), why: o.map(k => k.length === 4 ? {ar: k[2], en: k[3]} : null), slides};
   });
   put('cards', 'c', x.c, ([slides, q, a]) => ({kind: 'card', chapter: id, q: two(q), a: two(a), slides}));
   put('terms', 't', x.t, ([slides, term, def]) => ({kind: 'term', chapter: id, term: two(term), def: two(def), slides}));
