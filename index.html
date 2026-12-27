@@ -993,7 +993,7 @@ function vQuiz(sub){
   const sid = sub.id;
   if (QZ && QZ.sid === sid) return QZ.done ? qzResult() : qzRun();
   const f = UI.qf || (UI.qf = qfDefault()), m = M(sid), pool = qPool(sid, f);
-  return `${picker(sid, 'qs')}${filtersHTML(f, m.qs, 'qzStart', `data-s="${sid}"`, pool.length)}${coverageHTML(m.qs, sid)}
+  return `${picker(sid, 'qs')}${filtersHTML(f, m.qs, 'qzStart', `data-s="${sid}"`, pool.length)}${coverageHTML(m.qs, sid)}${missStarHTML(sid)}
   ${S.edit ? `<h3 style="margin:22px 0 4px">${t('manageQ')}</h3><div class="il">${pool.slice(0, 300).map(q => `<div class="it"><div class="x"><div dir="auto">${esc(L(q.q).slice(0, 160))}</div><div class="s" dir="auto">${esc(chLabel(sid, q.chapter))} · ${esc(t('types')[q.type] || q.type)} · ✓ ${esc(L(q.options[q.correct]))}</div></div><button class="ib" data-a="editQ" data-s="${sid}" data-id="${q.id}">✏️</button><button class="ib" data-a="delItem" data-s="${sid}" data-id="${q.id}">🗑</button></div>`).join('')}</div><button class="btn add" data-a="addQ" data-s="${sid}">➕ ${t('addQ')}</button>` : ''}`;
 }
 function mixSubs(){ if (!UI.mix){ const now = Date.now(); UI.mix = new Set(subjects().filter(s => examTimes(s).end > now).map(s => s.id)); } return UI.mix; }
@@ -1020,14 +1020,25 @@ function qzRun(){
     <div class="qq" dir="ltr">${q.star ? `<span class="pill a" style="font-size:12px;margin-inline-end:6px">⭐ ${t('scopeT')}</span>` : ''}${mdq(EN(q.q))}</div>
     <div class="opts" dir="ltr">${opts}</div>${it.checked ? explainBox(q, it.order, it.picked) : ''}${it.checked ? `<div class="tloc" style="margin-top:12px">${secBtn(sid, q)}${locBtns(sid, q.chapter, q.slides)}</div>` : ''}</div>${bot}`;
 }
+/* one question in a review list: missed (✗), starred (⭐) or both; picked is the answer just given, if any */
+function reviewItem(sid, q, picked){
+  const bad = picked != null && picked !== q.correct, miss = bad || (S.qs[q.id] || {}).w;
+  return `<div class="wi"><div style="font-size:12px;margin-bottom:4px">${miss ? `<span class="pill">✗ ${t('wrongL')}</span> ` : ''}${S.saved[q.id] ? `<span class="pill">⭐ ${t('msStar')}</span> ` : ''}<span class="pill a">${esc(chLabel(sid, q.chapter))}</span></div><div class="q" dir="auto">${mdq(EN(q.q))}</div><div dir="auto" style="font-size:14px">${bad ? `${t('yourAns')}: <span class="w">${txt(EN(q.options[picked]))}</span><br>` : ''}${t('rightAns')}: <span class="r">${txt(EN(q.options[q.correct]))}</span></div>${bad && q.why && q.why[picked] && L(q.why[picked]) ? `<div class="why" dir="auto">✗ ${txt(L(q.why[picked]))}</div>` : ''}${L(q.explain) ? `<div class="muted" style="font-size:13.5px;margin-top:4px" dir="auto">💡 ${txt(L(q.explain))}</div>` : ''}<div class="tloc">${secBtn(sid, q)}${locBtns(sid, q.chapter, q.slides)}${qTools(q)}</div></div>`;
+}
+/* the subject's standing list on the questions tab */
+function missStarHTML(sid){
+  const list = M(sid).qs.filter(q => (S.qs[q.id] || {}).w || S.saved[q.id]);
+  return `<details class="card" style="padding:14px;margin-top:12px" ${UI.msOpen ? 'open' : ''} ontoggle="UI.msOpen=this.open"><summary style="cursor:pointer"><b>📋 ${t('msList')} (${list.length})</b></summary>${list.length ? `<div class="wl">${list.map(q => reviewItem(sid, q)).join('')}</div>` : `<div class="empty">${t('msNone')}</div>`}</details>`;
+}
 function qzResult(){
   const res = QZ.items.map(it => ({it, q:getQ(it)})).filter(r => r.q && r.it.checked);
   const score = res.filter(r => r.it.picked === r.q.correct).length, tot = res.length, pct = tot ? Math.round(score/tot*100) : 0;
   const wrong = res.filter(r => r.it.picked !== r.q.correct);
+  const listed = res.filter(r => r.it.picked !== r.q.correct || S.saved[r.q.id]);
   return `<div class="qz card res"><div class="bring" style="--v:${pct}"><div><span><b>${pct}%</b><br>${score}/${tot}</span></div></div>
     <h2 style="margin:0 0 14px">${t('scoreMsg')[pct < 50 ? 0 : pct < 75 ? 1 : pct < 95 ? 2 : 3]}</h2>
     <div class="row" style="justify-content:center">${wrong.length ? `<button class="btn pri" data-a="qzRetry" data-k="wrong">🎯 ${t('retryWrong')} (${wrong.length})</button>` : ''}<button class="btn" data-a="qzRetry" data-k="all">🔁 ${t('retry')}</button><button class="btn" data-a="qzExit">➕ ${t('newQuiz')}</button></div>
-    ${wrong.length ? `<div class="wl"><b>${t('reviewWrong')}</b>${wrong.map(r => `<div class="wi"><div class="q" dir="auto">${mdq(EN(r.q.q))}</div><div dir="auto" style="font-size:14px">${t('yourAns')}: <span class="w">${txt(EN(r.q.options[r.it.picked]))}</span><br>${t('rightAns')}: <span class="r">${txt(EN(r.q.options[r.q.correct]))}</span></div>${r.q.why && r.q.why[r.it.picked] && L(r.q.why[r.it.picked]) ? `<div class="why" dir="auto">✗ ${txt(L(r.q.why[r.it.picked]))}</div>` : ''}${L(r.q.explain) ? `<div class="muted" style="font-size:13.5px;margin-top:4px" dir="auto">💡 ${txt(L(r.q.explain))}</div>` : ''}<div class="tloc">${secBtn(r.it.sid, r.q)}${locBtns(r.it.sid, r.q.chapter, r.q.slides)}${qTools(r.q)}</div></div>`).join('')}</div>` : ''}</div>`;
+    ${listed.length ? `<div class="wl"><b>${t('msList')} (${listed.length})</b>${listed.map(r => reviewItem(r.it.sid, r.q, r.it.picked)).join('')}</div>` : ''}</div>`;
 }
 
 /* slides */
@@ -2890,10 +2901,10 @@ Object.assign(A_EXTRA6 = {}, {
   saveQ(el){ const id = el.dataset.id; if (S.saved[id]) delete S.saved[id]; else S.saved[id] = 1; save(); render(); },
   savedQuiz(){ startQuiz('review', shuffle(allQs().filter(q => S.saved[q.id])).slice(0, 40)); },
   qfSaved(){ UI.qf.savedOnly = !UI.qf.savedOnly; render(); },
-  reportItem(el){ const id = el.dataset.id, it = itemById(id); const text = it ? L(it.q || it.term) : id;
+  reportItem(el){ const id = el.dataset.id, it = itemById(id); const text = it ? EN(it.q || it.term) : id;
     openForm({title:t('reportT'), fields:[{type:'html', html:`<p class="muted" dir="auto" style="font-size:14px">${esc(text)}</p>`}, {key:'reason', type:'select', label:t('repReason'), value:0, options:t('repR').map((r, i) => ({v:i, l:r}))}, {key:'note', type:'textarea', rows:3, label:t('repNote'), value:''}],
       onSave:v => { addReport({id, reason:t('repR')[Number(v.reason)], note:v.note.trim(), text:String(text).slice(0, 300), d:dkey()}); }}); },
-  shareQ(el){ const q = itemById(el.dataset.id); if (!q || !q.options) return; sendText(`${t('shareQT')}\n${L(q.q)}\n\n${q.options.map((o, i) => `${i + 1}) ${L(o)}`).join('\n')}\n\n${itemUrl(q.id)}`, t('linkCopied')); },
+  shareQ(el){ const q = itemById(el.dataset.id); if (!q || !q.options) return; sendText(`${I18N.en.shareQT}\n${EN(q.q)}\n\n${q.options.map((o, i) => `${i + 1}) ${EN(o)}`).join('\n')}\n\n${itemUrl(q.id)}`, t('linkCopied')); },
   wlDone(){ S.welcomed = 1; save(); render(); },
   async repCopy(){ const txt = (S.reports || []).map(reportText).join('\n\n'); try{ await navigator.clipboard.writeText(txt); toast(t('repCopied')); }catch(e){ openModal(`<h2>${t('reportsT')}</h2><textarea style="width:100%;height:50vh" dir="auto">${esc(txt)}</textarea><div class="mact"><div></div><button class="btn" data-a="mClose">${t('exit')}</button></div>`); } },
   repClear(){ S.reports = []; save(); closeModal(); },
@@ -2942,8 +2953,8 @@ Object.assign(I18N.ar, {lastT:'ليلة الاختبار',nightKey:'⭐ أهم �
 Object.assign(I18N.en, {lastT:'Exam night',nightKey:'⭐ Key points',lastDesc:'Everything you need before you walk in: key points, weakest chapters, questions you keep missing, your marked terms, and exam tips.',lastWeak:'📉 Weakest chapters',lastRep:'🔁 Questions you keep missing',lastTerms:'🔤 Your marked terms',lastTermsW:'🔤 Terms from your weakest chapter',lastTips:'💡 Exam tips',wrongN:'missed ×{n}',lastNoData:'Not enough data yet — take a quiz or a real-exam run first.',lastIn:'Exam in {h} h',lastPrint:'Print',lastQuiz:'Quick quiz on my mistakes',lastBan:'⏳ {s} exam is close — open the Exam night page',
  realT:'Real exam',realDesc:'Full exam simulation: questions spread across every chapter, the full period time, no feedback until you submit, full screen. Leaving the page is counted.',realGo:'Start',qWord:'questions',lastScore:'Last score',leaves:'You left the exam page {n} times',noLeaves:'You never left the page 👏',realRules:'📋 Rules: phone on silent, no notes, quiet place, the clock does not stop.',
  remT:'🔔 Daily reminder',remTime:'Reminder time',remOn:'Enable site notification',remOff:'Turn off notification',remIcs:'Add reminders to your phone calendar',remHow:'Most reliable on iPhone: "Add reminders to your phone calendar" — every day you get an alert at your chosen time listing that day\'s tasks. Re-export if you change the plan. Site notifications work while the site is open or in the background.',remDenied:'The browser blocked notifications — allow them in browser settings',remOk:'Notifications on ✓',remTitle:"📚 Today's tasks",remExam:'🎯 {s} exam tomorrow — check the Exam night page',remExamToday:'🎯 {s} exam today — your Exam night page is ready'});
-Object.assign(I18N.ar, {repSent:'انتسخ البلاغ ✓ الصقه في القروب',shareQ:'شارك السؤال',shareQT:'جرب تحل هذا السؤال 👇',linkCopied:'انتسخ السؤال ورابطه ✓ الصقه في القروب',qGone:'ما لقيت هذا السؤال',repHead:'🚩 بلاغ عن خطأ'});
-Object.assign(I18N.en, {repSent:'Report copied ✓ Paste it in the group',shareQ:'Share question',shareQT:'Try this question 👇',linkCopied:'Question and link copied ✓ Paste them in the group',qGone:'That question was not found',repHead:'🚩 Mistake report'});
+Object.assign(I18N.ar, {msList:'الأسئلة الغلط والمنجّمة',msStar:'منجّم',msNone:'ما فيه أسئلة غلط أو منجّمة.',repSent:'انتسخ البلاغ ✓ الصقه في القروب',shareQ:'شارك السؤال',shareQT:'جرب تحل هذا السؤال 👇',linkCopied:'انتسخ السؤال ورابطه ✓ الصقه في القروب',qGone:'ما لقيت هذا السؤال',repHead:'🚩 بلاغ عن خطأ'});
+Object.assign(I18N.en, {msList:'Missed & starred questions',msStar:'Starred',msNone:'No missed or starred questions.',repSent:'Report copied ✓ Paste it in the group',shareQ:'Share question',shareQT:'Try this question 👇',linkCopied:'Question and link copied ✓ Paste them in the group',qGone:'That question was not found',repHead:'🚩 Mistake report'});
 Object.assign(I18N.ar, {ttsOneT:'نطق المصطلحات الإنجليزية',ttsOne0:'المصطلحات الإنجليزية بصوت إنجليزي',ttsOne1:'كل الكلام بالصوت العربي',ttsTryB:'جرّب الصوت',ttsSample:'هذي تجربة للصوت. بروتوكول TCP يضمن وصول البيانات بالترتيب، أما UDP فهو أسرع بس بدون ضمان.',noArT:'ما فيه صوت عربي في هذا المتصفح',noArP:'القراءة تستخدم الأصوات الموجودة في جهازك، وما لقيت بينها صوت عربي. الحلول:',noArS:['ويندوز: افتح الموقع في متصفح Edge، فيه أصوات عربية طبيعية جاهزة.','أو من إعدادات ويندوز: الوقت واللغة، ثم الكلام، ثم أضف صوت عربي وأعد تشغيل المتصفح.','آيفون: الإعدادات، ثم تسهيلات الاستخدام، ثم المحتوى المنطوق، ثم الأصوات، ثم العربية.'],noArEn:'اقرأ النسخة الإنجليزية'});
 Object.assign(I18N.en, {ttsOneT:'English terms',ttsOne0:'English terms in an English voice',ttsOne1:'Everything in the Arabic voice',ttsTryB:'Try the voice',ttsSample:'This is a voice test. TCP delivers data in order. UDP is faster, but gives no guarantee.',noArT:'This browser has no Arabic voice',noArP:'Reading uses the voices on your device, and none of them is Arabic. You can:',noArS:['Windows: open the site in Edge, which has natural Arabic voices.','Or in Windows settings: Time & language, Speech, add an Arabic voice, then restart the browser.','iPhone: Settings, Accessibility, Spoken Content, Voices, Arabic.'],noArEn:'Read the English version'});
 VIEWS.last = viewLast;
