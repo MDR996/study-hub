@@ -1021,15 +1021,31 @@ function qzRun(){
     <div class="opts" dir="ltr">${opts}</div>${it.checked ? explainBox(q, it.order, it.picked) : ''}${it.checked ? `<div class="tloc" style="margin-top:12px">${secBtn(sid, q)}${locBtns(sid, q.chapter, q.slides)}</div>` : ''}</div>${bot}`;
 }
 /* one question in a review list: missed (✗), starred (⭐) or both; picked is the answer just given, if any */
-function reviewItem(sid, q, picked){
+function reviewItem(sid, q, picked, n){
   const bad = picked != null && picked !== q.correct, miss = bad || (S.qs[q.id] || {}).w;
-  return `<div class="wi"><div style="font-size:12px;margin-bottom:4px">${miss ? `<span class="pill">✗ ${t('wrongL')}</span> ` : ''}${S.saved[q.id] ? `<span class="pill">⭐ ${t('msStar')}</span> ` : ''}<span class="pill a">${esc(chLabel(sid, q.chapter))}</span></div><div class="q" dir="auto">${mdq(EN(q.q))}</div><div dir="auto" style="font-size:14px">${bad ? `${t('yourAns')}: <span class="w">${txt(EN(q.options[picked]))}</span><br>` : ''}${t('rightAns')}: <span class="r">${txt(EN(q.options[q.correct]))}</span></div>${bad && q.why && q.why[picked] && L(q.why[picked]) ? `<div class="why" dir="auto">✗ ${txt(L(q.why[picked]))}</div>` : ''}${L(q.explain) ? `<div class="muted" style="font-size:13.5px;margin-top:4px" dir="auto">💡 ${txt(L(q.explain))}</div>` : ''}<div class="tloc">${secBtn(sid, q)}${locBtns(sid, q.chapter, q.slides)}${qTools(q)}</div></div>`;
+  return `<div class="wi"><div style="font-size:12px;margin-bottom:4px">${miss ? `<span class="pill">✗ ${t('wrongL')}</span> ` : ''}${S.saved[q.id] ? `<span class="pill">⭐ ${t('msStar')}</span> ` : ''}<span class="pill a">${esc(chLabel(sid, q.chapter))}</span></div><div class="q" dir="auto">${n ? `<bdi>${n}.</bdi> ` : ''}${mdq(EN(q.q))}</div><div dir="auto" style="font-size:14px">${bad ? `${t('yourAns')}: <span class="w">${txt(EN(q.options[picked]))}</span><br>` : ''}${t('rightAns')}: <span class="r">${txt(EN(q.options[q.correct]))}</span></div>${bad && q.why && q.why[picked] && L(q.why[picked]) ? `<div class="why" dir="auto">✗ ${txt(L(q.why[picked]))}</div>` : ''}${L(q.explain) ? `<div class="muted" style="font-size:13.5px;margin-top:4px" dir="auto">💡 ${txt(L(q.explain))}</div>` : ''}<div class="tloc">${secBtn(sid, q)}${locBtns(sid, q.chapter, q.slides)}${qTools(q)}</div></div>`;
 }
-/* rows {sid, q, picked} in chapter order, each chapter under its own heading */
+/* rows {sid, q, picked}: chosen chapter and kind, then chapter > starred / missed; a question that is both shows in both */
+const msState = () => UI.ms || (UI.ms = {ch:'', kind:'', shut:new Set()});
 function reviewList(rows){
-  const at = r => M(r.sid).chapters.findIndex(c => c.id === r.q.chapter);
-  let last;
-  return rows.slice().sort((a, b) => a.sid.localeCompare(b.sid) || at(a) - at(b)).map(r => { const head = r.q.chapter === last ? '' : `<h3 style="margin:14px 0 4px" dir="auto">${esc(chLabel(r.sid, r.q.chapter))}</h3>`; last = r.q.chapter; return head + reviewItem(r.sid, r.q, r.picked); }).join('');
+  const f = msState(), at = r => M(r.sid).chapters.findIndex(c => c.id === r.q.chapter);
+  rows = rows.slice().sort((a, b) => a.sid.localeCompare(b.sid) || at(a) - at(b));
+  const chs = [...new Set(rows.map(r => r.q.chapter))], ch = chs.includes(f.ch) ? f.ch : '';
+  const kinds = [['s', '⭐ ' + t('msStarred'), r => S.saved[r.q.id]], ['w', '✗ ' + t('msWrong'), r => (r.picked != null && r.picked !== r.q.correct) || (S.qs[r.q.id] || {}).w]];
+  const on = kinds.filter(k => !f.kind || f.kind === k[0]);
+  const inCh = rows.filter(r => !ch || r.q.chapter === ch), shown = inCh.filter(r => on.some(k => k[2](r)));
+  UI.msIds = shown.map(r => ({sid:r.sid, id:r.q.id})); UI.msKeys = [];
+  const chip = (act, val, cur, label) => `<button class="chip ${cur === val ? 'on' : ''}" data-a="${act}" data-k="${val}">${label}</button>`;
+  const box = (key, head, body, style) => { UI.msKeys.push(key); return `<details style="${style}" ${f.shut.has(key) ? '' : 'open'} ontoggle="msState().shut[this.open ? 'delete' : 'add']('${key}')"><summary style="cursor:pointer;padding:6px 0" dir="auto">${head}</summary>${body}</details>`; };
+  const body = chs.filter(c => !ch || c === ch).map(c => {
+    const list = shown.filter(r => r.q.chapter === c); if (!list.length) return '';
+    const inner = on.map(k => { const part = list.filter(k[2]); return part.length ? box(c + ':' + k[0], `<b>${k[1]} (${part.length})</b>`, part.map((r, n) => reviewItem(r.sid, r.q, r.picked, n + 1)).join(''), 'margin-inline-start:8px') : ''; }).join('');
+    return box(c, `<b style="font-size:16px">${esc(chLabel(list[0].sid, c))}</b> <span class="muted">(${list.length})</span>`, inner, 'margin-top:10px;border-top:1px solid var(--border)');
+  }).join('');
+  return `<div class="chips" style="margin:10px 0 6px">${chip('msCh', '', ch, t('allCh'))}${chs.map(c => chip('msCh', c, ch, `<span dir="auto">${esc(chLabel(rows.find(r => r.q.chapter === c).sid, c))}</span> <small>${rows.filter(r => r.q.chapter === c).length}</small>`)).join('')}</div>
+    <div class="chips" style="margin-bottom:8px">${chip('msKind', '', f.kind, t('all'))}${kinds.map(k => chip('msKind', k[0], f.kind, `${k[1]} <small>${inCh.filter(k[2]).length}</small>`)).join('')}</div>
+    <div class="row"><button class="btn" data-a="msAll" data-k="open">▾ ${t('secOpenAll')}</button><button class="btn" data-a="msAll" data-k="shut">▸ ${t('secCloseAll')}</button><button class="btn pri" data-a="msQuiz" ${shown.length ? '' : 'disabled'}>🎯 ${t('msQuiz')} (${shown.length})</button></div>
+    ${body || `<div class="empty">${t('msNone')}</div>`}`;
 }
 /* the subject's standing list on the questions tab */
 function missStarHTML(sid){
@@ -2911,6 +2927,10 @@ Object.assign(A_EXTRA6 = {}, {
     openForm({title:t('reportT'), fields:[{type:'html', html:`<p class="muted" dir="auto" style="font-size:14px">${esc(text)}</p>`}, {key:'reason', type:'select', label:t('repReason'), value:0, options:t('repR').map((r, i) => ({v:i, l:r}))}, {key:'note', type:'textarea', rows:3, label:t('repNote'), value:''}],
       onSave:v => { addReport({id, reason:t('repR')[Number(v.reason)], note:v.note.trim(), text:String(text).slice(0, 300), d:dkey()}); }}); },
   shareQ(el){ const q = itemById(el.dataset.id); if (!q || !q.options) return; sendText(`${I18N.en.shareQT}\n${EN(q.q)}\n\n${q.options.map((o, i) => `${i + 1}) ${EN(o)}`).join('\n')}\n\n${itemUrl(q.id)}`, t('linkCopied')); },
+  msCh(el){ msState().ch = el.dataset.k; render(); },
+  msKind(el){ msState().kind = el.dataset.k; render(); },
+  msAll(el){ msState().shut = new Set(el.dataset.k === 'shut' ? UI.msKeys : []); render(); },
+  msQuiz(){ const list = (UI.msIds || []).map(x => getQ(x)).filter(Boolean), sids = new Set((UI.msIds || []).map(x => x.sid)); startQuiz(sids.size === 1 ? [...sids][0] : 'review', list); },
   wlDone(){ S.welcomed = 1; save(); render(); },
   async repCopy(){ const txt = (S.reports || []).map(reportText).join('\n\n'); try{ await navigator.clipboard.writeText(txt); toast(t('repCopied')); }catch(e){ openModal(`<h2>${t('reportsT')}</h2><textarea style="width:100%;height:50vh" dir="auto">${esc(txt)}</textarea><div class="mact"><div></div><button class="btn" data-a="mClose">${t('exit')}</button></div>`); } },
   repClear(){ S.reports = []; save(); closeModal(); },
@@ -2959,8 +2979,8 @@ Object.assign(I18N.ar, {lastT:'ليلة الاختبار',nightKey:'⭐ أهم �
 Object.assign(I18N.en, {lastT:'Exam night',nightKey:'⭐ Key points',lastDesc:'Everything you need before you walk in: key points, weakest chapters, questions you keep missing, your marked terms, and exam tips.',lastWeak:'📉 Weakest chapters',lastRep:'🔁 Questions you keep missing',lastTerms:'🔤 Your marked terms',lastTermsW:'🔤 Terms from your weakest chapter',lastTips:'💡 Exam tips',wrongN:'missed ×{n}',lastNoData:'Not enough data yet — take a quiz or a real-exam run first.',lastIn:'Exam in {h} h',lastPrint:'Print',lastQuiz:'Quick quiz on my mistakes',lastBan:'⏳ {s} exam is close — open the Exam night page',
  realT:'Real exam',realDesc:'Full exam simulation: questions spread across every chapter, the full period time, no feedback until you submit, full screen. Leaving the page is counted.',realGo:'Start',qWord:'questions',lastScore:'Last score',leaves:'You left the exam page {n} times',noLeaves:'You never left the page 👏',realRules:'📋 Rules: phone on silent, no notes, quiet place, the clock does not stop.',
  remT:'🔔 Daily reminder',remTime:'Reminder time',remOn:'Enable site notification',remOff:'Turn off notification',remIcs:'Add reminders to your phone calendar',remHow:'Most reliable on iPhone: "Add reminders to your phone calendar" — every day you get an alert at your chosen time listing that day\'s tasks. Re-export if you change the plan. Site notifications work while the site is open or in the background.',remDenied:'The browser blocked notifications — allow them in browser settings',remOk:'Notifications on ✓',remTitle:"📚 Today's tasks",remExam:'🎯 {s} exam tomorrow — check the Exam night page',remExamToday:'🎯 {s} exam today — your Exam night page is ready'});
-Object.assign(I18N.ar, {msList:'الأسئلة الغلط والمنجّمة',msStar:'منجّم',msNone:'ما فيه أسئلة غلط أو منجّمة.',repSent:'انتسخ البلاغ ✓ الصقه في القروب',shareQ:'شارك السؤال',shareQT:'جرب تحل هذا السؤال 👇',linkCopied:'انتسخ السؤال ورابطه ✓ الصقه في القروب',qGone:'ما لقيت هذا السؤال',repHead:'🚩 بلاغ عن خطأ'});
-Object.assign(I18N.en, {msList:'Missed & starred questions',msStar:'Starred',msNone:'No missed or starred questions.',repSent:'Report copied ✓ Paste it in the group',shareQ:'Share question',shareQT:'Try this question 👇',linkCopied:'Question and link copied ✓ Paste them in the group',qGone:'That question was not found',repHead:'🚩 Mistake report'});
+Object.assign(I18N.ar, {msList:'الأسئلة الغلط والمنجّمة',msStarred:'المنجّمة',msWrong:'الغلط',msQuiz:'كويز على المعروضة',msStar:'منجّم',msNone:'ما فيه أسئلة غلط أو منجّمة.',repSent:'انتسخ البلاغ ✓ الصقه في القروب',shareQ:'شارك السؤال',shareQT:'جرب تحل هذا السؤال 👇',linkCopied:'انتسخ السؤال ورابطه ✓ الصقه في القروب',qGone:'ما لقيت هذا السؤال',repHead:'🚩 بلاغ عن خطأ'});
+Object.assign(I18N.en, {msList:'Missed & starred questions',msStarred:'Starred',msWrong:'Missed',msQuiz:'Quiz on shown',msStar:'Starred',msNone:'No missed or starred questions.',repSent:'Report copied ✓ Paste it in the group',shareQ:'Share question',shareQT:'Try this question 👇',linkCopied:'Question and link copied ✓ Paste them in the group',qGone:'That question was not found',repHead:'🚩 Mistake report'});
 Object.assign(I18N.ar, {ttsOneT:'نطق المصطلحات الإنجليزية',ttsOne0:'المصطلحات الإنجليزية بصوت إنجليزي',ttsOne1:'كل الكلام بالصوت العربي',ttsTryB:'جرّب الصوت',ttsSample:'هذي تجربة للصوت. بروتوكول TCP يضمن وصول البيانات بالترتيب، أما UDP فهو أسرع بس بدون ضمان.',noArT:'ما فيه صوت عربي في هذا المتصفح',noArP:'القراءة تستخدم الأصوات الموجودة في جهازك، وما لقيت بينها صوت عربي. الحلول:',noArS:['ويندوز: افتح الموقع في متصفح Edge، فيه أصوات عربية طبيعية جاهزة.','أو من إعدادات ويندوز: الوقت واللغة، ثم الكلام، ثم أضف صوت عربي وأعد تشغيل المتصفح.','آيفون: الإعدادات، ثم تسهيلات الاستخدام، ثم المحتوى المنطوق، ثم الأصوات، ثم العربية.'],noArEn:'اقرأ النسخة الإنجليزية'});
 Object.assign(I18N.en, {ttsOneT:'English terms',ttsOne0:'English terms in an English voice',ttsOne1:'Everything in the Arabic voice',ttsTryB:'Try the voice',ttsSample:'This is a voice test. TCP delivers data in order. UDP is faster, but gives no guarantee.',noArT:'This browser has no Arabic voice',noArP:'Reading uses the voices on your device, and none of them is Arabic. You can:',noArS:['Windows: open the site in Edge, which has natural Arabic voices.','Or in Windows settings: Time & language, Speech, add an Arabic voice, then restart the browser.','iPhone: Settings, Accessibility, Spoken Content, Voices, Arabic.'],noArEn:'Read the English version'});
 VIEWS.last = viewLast;
