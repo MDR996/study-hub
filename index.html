@@ -1025,10 +1025,16 @@ function reviewItem(sid, q, picked){
   const bad = picked != null && picked !== q.correct, miss = bad || (S.qs[q.id] || {}).w;
   return `<div class="wi"><div style="font-size:12px;margin-bottom:4px">${miss ? `<span class="pill">✗ ${t('wrongL')}</span> ` : ''}${S.saved[q.id] ? `<span class="pill">⭐ ${t('msStar')}</span> ` : ''}<span class="pill a">${esc(chLabel(sid, q.chapter))}</span></div><div class="q" dir="auto">${mdq(EN(q.q))}</div><div dir="auto" style="font-size:14px">${bad ? `${t('yourAns')}: <span class="w">${txt(EN(q.options[picked]))}</span><br>` : ''}${t('rightAns')}: <span class="r">${txt(EN(q.options[q.correct]))}</span></div>${bad && q.why && q.why[picked] && L(q.why[picked]) ? `<div class="why" dir="auto">✗ ${txt(L(q.why[picked]))}</div>` : ''}${L(q.explain) ? `<div class="muted" style="font-size:13.5px;margin-top:4px" dir="auto">💡 ${txt(L(q.explain))}</div>` : ''}<div class="tloc">${secBtn(sid, q)}${locBtns(sid, q.chapter, q.slides)}${qTools(q)}</div></div>`;
 }
+/* rows {sid, q, picked} in chapter order, each chapter under its own heading */
+function reviewList(rows){
+  const at = r => M(r.sid).chapters.findIndex(c => c.id === r.q.chapter);
+  let last;
+  return rows.slice().sort((a, b) => a.sid.localeCompare(b.sid) || at(a) - at(b)).map(r => { const head = r.q.chapter === last ? '' : `<h3 style="margin:14px 0 4px" dir="auto">${esc(chLabel(r.sid, r.q.chapter))}</h3>`; last = r.q.chapter; return head + reviewItem(r.sid, r.q, r.picked); }).join('');
+}
 /* the subject's standing list on the questions tab */
 function missStarHTML(sid){
   const list = M(sid).qs.filter(q => (S.qs[q.id] || {}).w || S.saved[q.id]);
-  return `<details class="card" style="padding:14px;margin-top:12px" ${UI.msOpen ? 'open' : ''} ontoggle="UI.msOpen=this.open"><summary style="cursor:pointer"><b>📋 ${t('msList')} (${list.length})</b></summary>${list.length ? `<div class="wl">${list.map(q => reviewItem(sid, q)).join('')}</div>` : `<div class="empty">${t('msNone')}</div>`}</details>`;
+  return `<details class="card" style="padding:14px;margin-top:12px" ${UI.msOpen ? 'open' : ''} ontoggle="UI.msOpen=this.open"><summary style="cursor:pointer"><b>📋 ${t('msList')} (${list.length})</b></summary>${list.length ? `<div class="wl">${reviewList(list.map(q => ({sid, q})))}</div>` : `<div class="empty">${t('msNone')}</div>`}</details>`;
 }
 function qzResult(){
   const res = QZ.items.map(it => ({it, q:getQ(it)})).filter(r => r.q && r.it.checked);
@@ -1038,7 +1044,7 @@ function qzResult(){
   return `<div class="qz card res"><div class="bring" style="--v:${pct}"><div><span><b>${pct}%</b><br>${score}/${tot}</span></div></div>
     <h2 style="margin:0 0 14px">${t('scoreMsg')[pct < 50 ? 0 : pct < 75 ? 1 : pct < 95 ? 2 : 3]}</h2>
     <div class="row" style="justify-content:center">${wrong.length ? `<button class="btn pri" data-a="qzRetry" data-k="wrong">🎯 ${t('retryWrong')} (${wrong.length})</button>` : ''}<button class="btn" data-a="qzRetry" data-k="all">🔁 ${t('retry')}</button><button class="btn" data-a="qzExit">➕ ${t('newQuiz')}</button></div>
-    ${listed.length ? `<div class="wl"><b>${t('msList')} (${listed.length})</b>${listed.map(r => reviewItem(r.it.sid, r.q, r.it.picked)).join('')}</div>` : ''}</div>`;
+    ${listed.length ? `<div class="wl"><b>${t('msList')} (${listed.length})</b>${reviewList(listed.map(r => ({sid:r.it.sid, q:r.q, picked:r.it.picked})))}</div>` : ''}</div>`;
 }
 
 /* slides */
