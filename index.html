@@ -3577,7 +3577,246 @@ async function boot(){
   remindSchedule(); setInterval(remindSchedule, 10*60e3);
   setInterval(tick, 1000);
   route();
+  restoreQuiz(); applyAutoDark();
 }
+/* ================= EXTRAS ================= */
+Object.assign(I18N.ar, {bgOpen:'افتح', bgChat:'رد المساعد جاهز', bgCoach:'خطة مدرب المذاكرة جاهزة', bgGrade:'تقييم إجابتك جاهز', bgNewQ:'الأسئلة الجديدة جاهزة', bgQuiz:'عندك اختبار ما خلص', bgAgain:'حدّث الخطة',
+  guess:'أخمّن', strike:'شطب', qOpts:'خيارات الاختبار', qTimer:'مؤقت السؤال', noTimer:'بدون', secs:'ث', autoNext:'انتقال تلقائي', sfx:'أصوات', autoDark:'الوضع الليلي يتبع الجهاز',
+  gcT:'كم أحتاج بالفاينل؟', gcGot:'درجتك في أعمال الفصل', gcMax:'أعمال الفصل من', gcWant:'الدرجة اللي تبغاها', gcNeed:'تحتاج {n} من {m} في الفاينل', gcHave:'ضمنتها من أعمال الفصل 🎉', gcNo:'ما تكفي: تحتاج {n} والفاينل من {m}', card:'شارك النتيجة'});
+Object.assign(I18N.en, {bgOpen:'Open', bgChat:'The assistant replied', bgCoach:'Your coach plan is ready', bgGrade:'Your answer is graded', bgNewQ:'New questions are ready', bgQuiz:'You have an unfinished quiz', bgAgain:'Refresh plan',
+  guess:'Guessing', strike:'Cross out', qOpts:'Quiz options', qTimer:'Question timer', noTimer:'Off', secs:'s', autoNext:'Auto next', sfx:'Sounds', autoDark:'Dark mode follows device',
+  gcT:'What do I need on the final?', gcGot:'Coursework marks you have', gcMax:'Coursework is out of', gcWant:'Grade you want', gcNeed:'You need {n} of {m} on the final', gcHave:'Already secured 🎉', gcNo:'Not reachable: you need {n}, final is out of {m}', card:'Share result'});
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+#bgBar{position:fixed;z-index:190;top:calc(10px + env(safe-area-inset-top));inset-inline:12px;margin-inline:auto;max-width:520px;display:flex;flex-direction:column;gap:8px}
+.bgn{display:flex;gap:10px;align-items:center;background:#0f172a;color:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 10px 28px rgba(0,0,0,.35);font-size:14.5px}
+.bgn span{flex:1}
+.opt .stk{margin-inline-start:auto;opacity:.5;padding:2px 8px;border-radius:8px;border:1px solid var(--border);font-size:13px}
+.opt.struck>span:not(.stk){opacity:.35;text-decoration:line-through}
+</style>`);
+document.body.insertAdjacentHTML('beforeend', '<div id="bgBar"></div>');
+
+/* ---------- done-in-background notice ---------- */
+const awayNow = () => document.hidden || !document.hasFocus();
+function aiArm(){ try{ actx(true); }catch(e){} try{ if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); }catch(e){} }
+function banner(msg, open){
+  const d = document.createElement('div'); d.className = 'bgn';
+  d.innerHTML = '<span dir="auto"></span><button type="button" class="btn pri"></button><button type="button" class="btn">✕</button>';
+  d.querySelector('span').textContent = msg;
+  const [go, x] = d.querySelectorAll('button'); go.textContent = t('bgOpen');
+  go.onclick = ev => { ev.stopPropagation(); d.remove(); open(); }; x.onclick = ev => { ev.stopPropagation(); d.remove(); };
+  $('#bgBar').appendChild(d);
+}
+const BASE_TITLE = document.title;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = BASE_TITLE; });
+addEventListener('focus', () => { document.title = BASE_TITLE; });
+async function bgNotify(msg, open){
+  banner('✅ ' + msg, open);
+  if (!awayNow()) return;
+  chime(); document.title = '✅ ' + msg;
+  try{
+    if (!window.Notification || Notification.permission !== 'granted') return;
+    const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+    const url = location.href.split('#')[0] + (location.hash || '#/');
+    if (reg) await reg.showNotification(msg, {tag:'ai-done', renotify:true, icon:'icon-192.png', data:{url}});
+    else { const n = new Notification(msg); n.onclick = () => { focus(); open(); n.close(); }; }
+  }catch(e){}
+}
+const plain = html => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent; };
+const modalShows = node => !!node && node.isConnected && !$('#modal').classList.contains('hidden') && !awayNow();
+
+const aiTurn0 = aiTurn;
+aiTurn = async function(text, hidden){
+  if (AIC.busy) return;
+  const key = AIC.key, o = {title:AIC.title, sid:AIC.sid, ch:AIC.ch, mode:AIC.mode, item:AIC.item, itemId:AIC.itemId, first:AIC.first};
+  aiArm();
+  const p = aiTurn0(text, hidden), job = AIPEND[key];
+  await p;
+  if (!job || AIPEND[key] || !AICH.get(key)) return;   // cleared while waiting
+  if (!(AIC.key === key && modalShows($('#aiMsgs')))) bgNotify(t('bgChat') + ' — ' + plain(o.title), () => aiOpen(o));
+};
+
+let COACH = null;
+A.aiCoach = async function(){
+  openModal(`<h2>🧭 ${t('aiCoach')}</h2><div id="aiCoachOut"></div><div class="mact"><div class="muted" style="font-size:12px">${t('aiCoachNote')}</div><div class="row"><button class="btn ghost" data-a="aiCoachNew">🔄 ${t('bgAgain')}</button><button class="btn" data-a="mClose">${t('exit')}</button></div></div>`); $('#mbox').style.maxWidth = '780px';
+  if (COACH){ $('#aiCoachOut').replaceWith(COACH.node); return; }
+  const node = $('#aiCoachOut'); const job = COACH = {node, busy:true};
+  node.innerHTML = `<div class="aim a"><span class="aidots">●●●</span> ${t('aiThinking')}</div>`; aiArm();
+  let failed = false;
+  try{ const r = await aiCall(`${S.lang === 'ar' ? 'هذي حالة مذاكرتي الحين. عطني خطة لليوم: وش أركّز عليه وليش، بترتيب الأولوية، مع وقت تقريبي لكل شي. وبعدها 3 نصايح من أخطائي. لا تغيّر خطتي، اقترح بس.' : 'Here is my study state. Give me today’s priorities with reasons and rough times, then 3 tips from my mistakes. Suggest only.'}\n${aiStudyState()}`, {temp:0.5}); node.innerHTML = `<div class="aim a" dir="auto">${md(r)}</div>`; }
+  catch(e){ failed = true; node.innerHTML = simErr(String(e.message || e)); }
+  job.busy = false;
+  if (!modalShows(node)) bgNotify(t('bgCoach'), () => A.aiCoach());
+  if (failed && COACH === job) COACH = null;
+};
+A.aiCoachNew = function(){ if (COACH && COACH.busy) return; COACH = null; A.aiCoach(); };
+
+const GRADE = {};
+const aiGrade0 = A.aiGrade;
+A.aiGrade = function(el){
+  aiGrade0(el);
+  const g = GRADE[UI.aiG.sid + '|' + UI.aiG.ch]; if (!g) return;
+  $('#aiGq').value = g.q; $('#aiGa').value = g.a; $('#aiGout').replaceWith(g.out);
+};
+const aiGradeRun0 = aiGradeRun;
+aiGradeRun = async function(){
+  const q = ($('#aiGq') || {}).value || '', a = ($('#aiGa') || {}).value || '', out = $('#aiGout'), at = Object.assign({}, UI.aiG);
+  if (!q.trim() || !a.trim()) return aiGradeRun0();
+  GRADE[at.sid + '|' + at.ch] = {q, a, out}; aiArm();
+  await aiGradeRun0();
+  if (!modalShows(out)) bgNotify(t('bgGrade'), () => A.aiGrade({dataset:{s:at.sid, c:at.ch}}));
+};
+
+A.aiNew = async function(el){
+  const sid = sOf(el), ch = el.dataset.c, here = location.hash; aiArm(); toast('🔄 ' + t('aiGenerating'));
+  try{
+    const qs = await aiNewQs(sid, ch, 6); if (!qs.length){ toast(t('aiNoneValid')); return; }
+    const idle = location.hash === here && !awayNow() && $('#modal').classList.contains('hidden') && !(QZ && !QZ.done);
+    if (idle){ toast(fill(t('aiGenDone'), {n:qs.length})); startQuiz(sid, qs); }
+    else bgNotify(t('bgNewQ'), () => { closeModal(); startQuiz(sid, qs); });
+  }catch(e){ toast('⚠️ ' + String(e.message || e)); }
+};
+
+/* ---------- sounds ---------- */
+function beep(ok){
+  try{ const ctx = actx(true), o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = ok ? 880 : 220; o.connect(g).connect(ctx.destination);
+    g.gain.setValueAtTime(.12, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .22); o.start(); o.stop(ctx.currentTime + .24); }catch(e){}
+}
+
+/* ---------- quiz: guess, cross out, timer, auto next, resume ---------- */
+A.qzGuess = function(){ const it = QZ.items[QZ.i]; if (it.checked) return; it.guess = !it.guess; render(); };
+A.qzStrike = function(el){
+  const it = QZ.items[QZ.i], k = Number(el.dataset.k); if (it.checked) return;
+  it.struck = it.struck || []; const i = it.struck.indexOf(k);
+  if (i >= 0) it.struck.splice(i, 1); else { it.struck.push(k); if (it.picked === k) it.picked = null; }
+  render();
+};
+const qzPick0 = A.qzPick;
+A.qzPick = function(el){ const it = QZ.items[QZ.i]; if (!it.checked && it.struck) it.struck = it.struck.filter(k => k !== Number(el.dataset.k)); qzPick0(el); };
+function qzAnswered(it, q){
+  const ok = it.picked === q.correct;
+  if (it.guess && !String(it.id).startsWith('mk:') && S.qs[it.id]){ qSched(S.qs[it.id], false); save(); }   // a guess comes back for review
+  if (S.settings.sfx) beep(ok);
+  const qz = QZ;
+  if (ok && S.settings.autoNext) setTimeout(() => { if (QZ === qz && !qz.done && qz.items[qz.i] === it && !MODAL && $('.qz')) A.qzNext(); }, 1200);
+}
+const qzCheck0 = A.qzCheck;
+A.qzCheck = function(){ const it = QZ.items[QZ.i]; if (it.checked || it.picked == null) return; qzCheck0(); qzAnswered(it, getQ(it)); };
+
+const qzRun0 = qzRun;
+qzRun = function(){
+  const html = qzRun0(), it = QZ.items[QZ.i]; if (!it || QZ.done) return html;
+  const box = document.createElement('div'); box.innerHTML = html;
+  const secs = Number(S.settings.qSecs) || 0;
+  if (!it.checked){
+    box.querySelectorAll('.opt').forEach(b => { const k = Number(b.dataset.k); if ((it.struck || []).includes(k)) b.classList.add('struck');
+      b.insertAdjacentHTML('beforeend', `<span class="stk" data-a="qzStrike" data-k="${k}" title="${esc(t('strike'))}">✂</span>`); });
+    const opts = box.querySelector('.opts');
+    if (opts) opts.insertAdjacentHTML('afterend', `<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ${it.guess ? 'pri' : ''}" data-a="qzGuess">🤔 ${t('guess')}</button></div>`);
+    if (secs){ if (it.left == null) it.left = secs; const meta = box.querySelector('.qmeta'); if (meta) meta.insertAdjacentHTML('beforeend', `<span class="pill" data-qt>⏱ ${it.left}</span>`); }
+  }
+  return box.innerHTML;
+};
+setInterval(() => {
+  const el = document.querySelector('[data-qt]'); if (!el || !QZ || QZ.done || MODAL || document.hidden) return;
+  const it = QZ.items[QZ.i]; if (!it || it.checked || it.left == null) return;
+  el.textContent = '⏱ ' + (--it.left);
+  if (it.left > 0) return;
+  if (it.picked == null){ it.picked = -1; it.guess = false; }
+  const q = getQ(it); qzCheck0(); qzAnswered(it, q);
+}, 1000);
+
+const filtersHTML0 = filtersHTML;
+filtersHTML = function(f, qs, startAction, startAttr, avail){
+  const st = S.settings, chip = (act, k, on, label) => `<button class="chip ${on ? 'on' : ''}" data-a="${act}" data-k="${k}">${label}</button>`;
+  const extra = `<div class="full"><label>${t('qOpts')}</label><div class="chipset"><span class="muted">⏱ ${t('qTimer')}:</span>${[0, 30, 60, 90].map(n => chip('qzSecs', n, (st.qSecs || 0) === n, n ? n + t('secs') : t('noTimer'))).join('')}${chip('qzOpt', 'autoNext', st.autoNext, '⏭ ' + t('autoNext'))}${chip('qzOpt', 'sfx', st.sfx, '🔊 ' + t('sfx'))}</div></div>`;
+  return filtersHTML0(f, qs, startAction, startAttr, avail).replace('<div class="setup">', '<div class="setup">' + extra);
+};
+A.qzSecs = function(el){ S.settings.qSecs = Number(el.dataset.k); save(); render(); };
+A.qzOpt = function(el){ const k = el.dataset.k; S.settings[k] = !S.settings[k]; if (k === 'sfx' && S.settings[k]) beep(true); save(); render(); };
+
+const QKEY = 'studyhub.quiz';
+function saveQuiz(){
+  try{
+    if (!QZ || QZ.done || QZ.items.some(it => String(it.id).startsWith('mk:'))){ localStorage.removeItem(QKEY); return; }
+    const ai = {}; QZ.items.forEach(it => { if (AIQ[it.id]) ai[it.id] = AIQ[it.id]; });
+    localStorage.setItem(QKEY, JSON.stringify({QZ, ai}));
+  }catch(e){}
+}
+const render0 = render;
+render = function(){ render0(); if (BOOTED) saveQuiz(); };
+let BOOTED = false;
+function restoreQuiz(){
+  BOOTED = true;
+  let d = null; try{ d = JSON.parse(localStorage.getItem(QKEY) || 'null'); }catch(e){}
+  if (!d || !d.QZ || QZ) return;
+  Object.assign(AIQ, d.ai || {});
+  const items = d.QZ.items.filter(it => getSub(it.sid) && getQ(it)); if (!items.length || items.length !== d.QZ.items.length) return;
+  QZ = d.QZ;
+  const sid = QZ.sid, h = sid === 'mix' ? '#/mix' : sid === 'review' ? '#/review' : `#/s/${sid}/quiz`;
+  if (location.hash === h) render(); else banner('📝 ' + t('bgQuiz'), () => { location.hash = h; });
+}
+
+/* ---------- swipe cards ---------- */
+let TS = null;
+document.addEventListener('touchstart', e => { TS = e.target.closest && e.target.closest('.flip') ? {x:e.touches[0].clientX, y:e.touches[0].clientY} : null; }, {passive:true});
+document.addEventListener('touchend', e => {
+  if (!TS || !FC || !FC.flipped || !FC.queue.length) return;
+  const dx = e.changedTouches[0].clientX - TS.x, dy = e.changedTouches[0].clientY - TS.y; TS = null;
+  if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
+  e.preventDefault(); A.fcAns({dataset:{k:dx > 0 ? '1' : '0'}});   // right = knew it, left = did not
+}, {passive:false});
+
+/* ---------- dark mode follows device ---------- */
+const DARKQ = matchMedia('(prefers-color-scheme: dark)');
+function applyAutoDark(){ if (S && S.settings.autoDark && S.dark !== DARKQ.matches){ S.dark = DARKQ.matches; save(); render(); } }
+DARKQ.addEventListener('change', applyAutoDark);
+A.autoDarkT = function(el){ S.settings.autoDark = !S.settings.autoDark; el.classList.toggle('pri', !!S.settings.autoDark); save(); applyAutoDark(); };
+const toggleDark0 = A.toggleDark;
+A.toggleDark = function(){ S.settings.autoDark = false; toggleDark0(); };
+const settingsForm0 = settingsForm;
+settingsForm = function(){
+  settingsForm0();
+  const first = $('#mbox').querySelector('[data-a="setFocus"]');
+  if (first) first.parentElement.insertAdjacentHTML('beforeend', `<button type="button" class="btn ${S.settings.autoDark ? 'pri' : ''}" data-a="autoDarkT">🌗 ${t('autoDark')}</button>`);
+};
+
+/* ---------- final grade calculator ---------- */
+function gradeText(g){
+  const max = 100 - g.max, need = Math.ceil((g.want - g.got) * 100) / 100;
+  if (max <= 0 || g.got > g.max) return '—';
+  return need <= 0 ? t('gcHave') : fill(t(need > max ? 'gcNo' : 'gcNeed'), {n:need, m:max});
+}
+function gradeCard(){
+  const g = S.settings.gc || {got:0, max:60, want:90};
+  const f = (k, label) => `<div><label>${label}</label><input type="number" min="0" max="100" step="0.5" id="gc_${k}" value="${g[k]}"></div>`;
+  return `<div class="card" style="margin-top:14px;padding:14px"><b>🧮 ${t('gcT')}</b><div class="setup">${f('got', t('gcGot'))}${f('max', t('gcMax'))}${f('want', t('gcWant'))}</div><div id="gcOut" style="font-weight:800">${gradeText(g)}</div></div>`;
+}
+const viewStats0 = VIEWS.stats;
+VIEWS.stats = () => viewStats0() + gradeCard();
+document.addEventListener('input', e => {
+  if (!/^gc_/.test(e.target.id || '')) return;
+  const g = {got:Number($('#gc_got').value) || 0, max:Number($('#gc_max').value) || 0, want:Number($('#gc_want').value) || 0};
+  S.settings.gc = g; $('#gcOut').textContent = gradeText(g); save();
+});
+
+/* ---------- result card ---------- */
+const qzResult0 = qzResult;
+qzResult = function(){ return qzResult0().replace('data-a="qzExit">', 'data-a="qzExit">').replace(/(<div class="row" style="justify-content:center">)/, `$1<button class="btn" data-a="qzCard">🖼 ${t('card')}</button>`); };
+A.qzCard = function(){
+  const done = QZ.items.filter(it => it.checked), sc = done.filter(it => (getQ(it) || {}).correct === it.picked).length, pct = done.length ? Math.round(sc / done.length * 100) : 0;
+  const sub = getSub(QZ.sid), c = document.createElement('canvas'); c.width = c.height = 1080; const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 1080, 1080); gr.addColorStop(0, '#4f46e5'); gr.addColorStop(1, '#0891b2'); x.fillStyle = gr; x.fillRect(0, 0, 1080, 1080);
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.direction = S.lang === 'ar' ? 'rtl' : 'ltr';
+  const line = (s, y, size) => { x.font = `bold ${size}px system-ui, sans-serif`; x.fillText(s, 540, y, 960); };
+  line(t('brand'), 170, 54); line(sub ? L(sub.name) : t('mix'), 300, 62); line(pct + '%', 640, 260); line(`${sc} / ${done.length}`, 790, 80); line(dkey(), 980, 40);
+  c.toBlob(async b => {
+    const file = new File([b], `study-hub-result-${dkey()}.png`, {type:'image/png'});
+    if (navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file]}); }catch(e){} return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+};
+
 boot();
 </script>
 </body>
