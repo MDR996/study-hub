@@ -1,997 +1,4 @@
 {
- "ch05": {
-  "questions": [
-   {
-    "id": "sc:ch05:q5",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "mcq",
-    "difficulty": 2,
-    "q": {
-     "ar": "في PaaS، أي الطبقات يديرها مزود السحابة؟",
-     "en": "In PaaS, which layers are managed by the cloud vendor?"
-    },
-    "options": [
-     {
-      "ar": "منتج SaaS فقط الذي يستخدمه العملاء النهائيون عبر المتصفح",
-      "en": "Only the SaaS product that the end customers use through a browser"
-     },
-     {
-      "ar": "الخدمات الحسابية الأساسية فقط",
-      "en": "Only basic computational services"
-     },
-     {
-      "ar": "الخدمات الحسابية وإدارة السحابة وخدمات التطبيقات",
-      "en": "Basic computational, cloud management and application services"
-     },
-     {
-      "ar": "لا شيء؛ مزود البرنامج يدير الكل",
-      "en": "None; the software provider manages all"
-     }
-    ],
-    "correct": 2,
-    "explain": {
-     "ar": "الشكل 5.6: في PaaS يدير المزود الطبقات الثلاث الدنيا.",
-     "en": "Figure 5.6: in PaaS the vendor manages the three lower layers."
-    },
-    "why": [
-     {
-      "ar": "طبقة منتج SaaS يديرها مزود البرنامج.",
-      "en": "The SaaS product layer is managed by the software provider."
-     },
-     {
-      "ar": "إدارة المورّد للخدمات الحسابية الأساسية فقط هي IaaS.",
-      "en": "Vendor-only basic computational services is IaaS."
-     },
-     null,
-     {
-      "ar": "في PaaS يدير المورّد الطبقات الثلاث السفلى.",
-      "en": "In PaaS the vendor manages the three lower layers."
-     }
-    ],
-    "slides": [
-     12
-    ]
-   },
-   {
-    "id": "sc:ch05:q6",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "mcq",
-    "difficulty": 2,
-    "q": {
-     "ar": "أي مما يلي عيب لـSaaS للعملاء؟",
-     "en": "Which is a disadvantage of SaaS for customers?"
-    },
-    "options": [
-     {
-      "ar": "لا تكاليف مسبقة",
-      "en": "No upfront costs"
-     },
-     {
-      "ar": "تحديثات فورية",
-      "en": "Immediate software updates"
-     },
-     {
-      "ar": "الوصول من الجوال والحاسوب",
-      "en": "Mobile, laptop and desktop access"
-     },
-     {
-      "ar": "فقدان التحكم بالتحديثات",
-      "en": "Loss of control over updates"
-     }
-    ],
-    "correct": 3,
-    "explain": {
-     "ar": "فقدان التحكم عيب؛ والبقية مزايا.",
-     "en": "Loss of control over updates is a disadvantage; the others are advantages."
-    },
-    "why": [
-     {
-      "ar": "عدم وجود تكاليف مبدئية ميزة لـSaaS.",
-      "en": "No upfront cost is an advantage of SaaS."
-     },
-     {
-      "ar": "التحديثات الفورية ميزة.",
-      "en": "Immediate updates are an advantage."
-     },
-     {
-      "ar": "الوصول من أجهزة متعددة ميزة.",
-      "en": "Multi-device access is an advantage."
-     },
-     null
-    ],
-    "slides": [
-     15
-    ]
-   },
-   {
-    "id": "sc:ch05:q7",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "mcq",
-    "difficulty": 2,
-    "q": {
-     "ar": "ما الموازنة في تنفيذ الميزات محلياً في متصفح المستخدم؟",
-     "en": "What is a trade-off of executing features locally in the user's browser?"
-    },
-    "options": [
-     {
-      "ar": "طاقة أقل لكن حركة شبكة أكبر، لأن كل ميزة تعيد تحميل الصفحة كاملة",
-      "en": "Lower power but more network traffic, because every feature reloads the whole page"
-     },
-     {
-      "ar": "استجابة أسرع وحركة شبكة أقل لكن استهلاك طاقة أكبر",
-      "en": "Faster response and less network traffic, but more electrical power used"
-     },
-     {
-      "ar": "أمن أفضل لكن استجابة أبطأ",
-      "en": "Better security but slower response"
-     },
-     {
-      "ar": "لا حاجة للمصادقة",
-      "en": "No authentication needed"
-     }
-    ],
-    "correct": 1,
-    "explain": {
-     "ar": "الشريحة 17: المعالجة المحلية تسرّع لكنها تزيد الطاقة.",
-     "en": "Slide 17: local processing improves speed but increases power use."
-    },
-    "why": [
-     {
-      "ar": "المعالجة المحلية تستهلك طاقة أكثر وحركة شبكة أقل.",
-      "en": "Local processing uses MORE power and LESS network traffic."
-     },
-     null,
-     {
-      "ar": "الشرائح تربط المعالجة المحلية بالسرعة والطاقة لا الأمان.",
-      "en": "The slides tie local processing to speed and power, not security."
-     },
-     {
-      "ar": "المصادقة قضية تصميم منفصلة وما زالت مطلوبة.",
-      "en": "Authentication is a separate design issue and still needed."
-     }
-    ],
-    "slides": [
-     17
-    ]
-   },
-   {
-    "id": "sc:ch05:q11",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "mcq",
-    "difficulty": 2,
-    "q": {
-     "ar": "التحكم متعدد المستويات يعني التحكم بالوصول على مستوى:",
-     "en": "Multilevel access control in a multi-tenant database means access is controlled at:"
-    },
-    "options": [
-     {
-      "ar": "القراءة والكتابة فقط",
-      "en": "Read and write levels only"
-     },
-     {
-      "ar": "الشبكة والعتاد، باستخدام جدران حماية بين الخوادم",
-      "en": "Network and hardware levels, using firewalls between the servers"
-     },
-     {
-      "ar": "الدولة والمنطقة",
-      "en": "Country and region levels"
-     },
-     {
-      "ar": "المؤسسة والمستخدم الفرد معاً",
-      "en": "Both organizational and individual user levels"
-     }
-    ],
-    "correct": 3,
-    "explain": {
-     "ar": "ضوابط على مستوى المؤسسة والفرد.",
-     "en": "Organization-level and individual-level controls."
-    },
-    "why": [
-     {
-      "ar": "صلاحيات القراءة والكتابة ليست معنى 'متعدد المستويات' هنا.",
-      "en": "Read/write permissions are not the 'multilevel' meaning here."
-     },
-     {
-      "ar": "مستويات الشبكة والعتاد غير مذكورة.",
-      "en": "Network/hardware levels are not mentioned."
-     },
-     {
-      "ar": "المستويات الجغرافية غير مذكورة.",
-      "en": "Geographic levels are not mentioned."
-     },
-     null
-    ],
-    "slides": [
-     26
-    ]
-   },
-   {
-    "id": "sc:ch05:q12",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "mcq",
-    "difficulty": 2,
-    "q": {
-     "ar": "لماذا الأنظمة متعددة النسخ أبسط مفاهيمياً؟",
-     "en": "Why are multi-instance systems conceptually simpler than multi-tenant systems?"
-    },
-    "options": [
-     {
-      "ar": "لا تحتاج افتراضية",
-      "en": "They need no virtualization"
-     },
-     {
-      "ar": "لكل عميل نظامه وقاعدته فتتجنب مخاوف التسرب",
-      "en": "Each customer has its own system and database, avoiding data leakage concerns"
-     },
-     {
-      "ar": "لا يمكن تخصيصها",
-      "en": "They cannot be customized"
-     },
-     {
-      "ar": "تستخدم مخططاً مشتركاً واحداً، فيغيّر تحديث واحد بيانات كل العملاء",
-      "en": "They use a single shared schema, so one update changes the data of all customers"
-     }
-    ],
-    "correct": 1,
-    "explain": {
-     "ar": "النسخ المنفصلة تتجنب التسرب بين المؤسسات.",
-     "en": "Separate instances avoid inter-organization leakage."
-    },
-    "why": [
-     {
-      "ar": "أنظمة Multi-instance تعتمد على VMs أو حاويات، فهي تستخدم الافتراضية.",
-      "en": "Multi-instance systems are VM- or container-based, so they do use virtualization."
-     },
-     null,
-     {
-      "ar": "كل نسخة مكيفة حسب احتياجات عميلها.",
-      "en": "Each instance is adapted to its customer's needs."
-     },
-     {
-      "ar": "المخطط المشترك الواحد تصميم Multi-tenant.",
-      "en": "A single shared schema is the multi-tenant design."
-     }
-    ],
-    "slides": [
-     27
-    ]
-   },
-   {
-    "id": "sc:ch05:q15",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "mcq",
-    "difficulty": 2,
-    "q": {
-     "ar": "أي مما يلي قضية تجارية في اختيار منصة السحابة؟",
-     "en": "Which of the following is a BUSINESS issue in choosing a cloud platform?"
-    },
-    "options": [
-     {
-      "ar": "اتفاقيات مستوى الخدمة",
-      "en": "Service-level agreements"
-     },
-     {
-      "ar": "الصمود",
-      "en": "Resilience"
-     },
-     {
-      "ar": "الخدمات المدعومة",
-      "en": "Supported cloud services"
-     },
-     {
-      "ar": "الحمل المتوقع وقابلية التنبؤ",
-      "en": "Expected load and load predictability"
-     }
-    ],
-    "correct": 0,
-    "explain": {
-     "ar": "اتفاقيات مستوى الخدمة (SLA) قضية تجارية (الشكل 5.17)، أما البقية فقضايا تقنية (الشكل 5.16).",
-     "en": "SLAs are a business issue (Fig 5.17); the others are technical issues (Fig 5.16)."
-    },
-    "why": [
-     null,
-     {
-      "ar": "المرونة قضية تقنية (الشكل 5.16).",
-      "en": "Resilience is a technical issue (Fig 5.16)."
-     },
-     {
-      "ar": "الخدمات السحابية المدعومة قضية تقنية.",
-      "en": "Supported cloud services is a technical issue."
-     },
-     {
-      "ar": "الحِمل المتوقع قضية تقنية.",
-      "en": "Expected load is a technical issue."
-     }
-    ],
-    "slides": [
-     34,
-     35
-    ]
-   },
-   {
-    "id": "sc:ch05:q16",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "mcq",
-    "difficulty": 1,
-    "q": {
-     "ar": "أي مما يلي مثال على منصة سحابة خاصة بتطبيق؟",
-     "en": "Which is an example of an application-specific cloud platform?"
-    },
-    "options": [
-     {
-      "ar": "SAP Cloud Platform",
-      "en": "SAP Cloud Platform"
-     },
-     {
-      "ar": "مزود وطني عام",
-      "en": "A national general provider"
-     },
-     {
-      "ar": "Hypervisor",
-      "en": "A hypervisor"
-     },
-     {
-      "ar": "Amazon Web Services",
-      "en": "Amazon Web Services"
-     }
-    ],
-    "correct": 0,
-    "explain": {
-     "ar": "SAP موجهة لتطبيق محدد وAWS عامة.",
-     "en": "SAP Cloud Platform is oriented around a specific application; AWS is general-purpose."
-    },
-    "why": [
-     null,
-     {
-      "ar": "المزودون الوطنيون أصغر وعامون لا مخصصون لتطبيق.",
-      "en": "National providers are smaller general providers, not app-specific."
-     },
-     {
-      "ar": "الـHypervisor برنامج افتراضية وليس منصة سحابية.",
-      "en": "A hypervisor is virtualization software, not a cloud platform."
-     },
-     {
-      "ar": "AWS سحابة عامة الأغراض.",
-      "en": "AWS is a general-purpose cloud."
-     }
-    ],
-    "slides": [
-     33
-    ]
-   },
-   {
-    "id": "sc:ch05:q18",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "tf",
-    "difficulty": 1,
-    "q": {
-     "ar": "عند استخدام VM لتنفيذ خادم افتراضي تحصل على نفس منصة العتاد للخادم المادي.",
-     "en": "If you use a VM to implement a virtual server, you have exactly the same hardware platform as a physical server."
-    },
-    "options": [
-     {
-      "ar": "صح",
-      "en": "True"
-     },
-     {
-      "ar": "خطأ",
-      "en": "False"
-     }
-    ],
-    "correct": 0,
-    "explain": {
-     "ar": "مذكور في الشريحة 5.",
-     "en": "Stated on slide 5."
-    },
-    "why": [
-     null,
-     {
-      "ar": "الشريحة 5 تنص على ذلك حرفيًا.",
-      "en": "Slide 5 states this exactly."
-     }
-    ],
-    "slides": [
-     5
-    ]
-   },
-   {
-    "id": "sc:ch05:q19",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "tf",
-    "difficulty": 2,
-    "q": {
-     "ar": "في النظام متعدد المستأجرين يعرّف كل عميل مخطط قاعدته الخاص.",
-     "en": "In a multi-tenant system, each customer defines its own database schema."
-    },
-    "options": [
-     {
-      "ar": "صح",
-      "en": "True"
-     },
-     {
-      "ar": "خطأ",
-      "en": "False"
-     }
-    ],
-    "correct": 1,
-    "explain": {
-     "ar": "يوجد مخطط واحد يحدده المزود ويتشاركه الجميع.",
-     "en": "There is a single schema defined by the SaaS provider, shared by all users."
-    },
-    "why": [
-     {
-      "ar": "هناك مخطط واحد يحدده المزود ويشترك فيه الجميع.",
-      "en": "There is one schema defined by the SaaS provider and shared by all."
-     },
-     null
-    ],
-    "slides": [
-     19
-    ]
-   },
-   {
-    "id": "sc:ch05:q21",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "tf",
-    "difficulty": 1,
-    "q": {
-     "ar": "توجد منصة سحابية 'أفضل' يجب أن تستخدمها كل المنتجات.",
-     "en": "There is a single 'best' cloud platform that all products should use."
-    },
-    "options": [
-     {
-      "ar": "صح",
-      "en": "True"
-     },
-     {
-      "ar": "خطأ",
-      "en": "False"
-     }
-    ],
-    "correct": 1,
-    "explain": {
-     "ar": "لا توجد منصة أفضل؛ الاختيار حسب الخبرة ونوع المنتج والعملاء.",
-     "en": "There is no best platform; choose based on experience, product type and customers."
-    },
-    "why": [
-     {
-      "ar": "لا توجد منصة مثلى؛ الاختيار حسب الخبرة والمنتج والعملاء.",
-      "en": "There is no 'best' platform; choose by experience, product and customers."
-     },
-     null
-    ],
-    "slides": [
-     33
-    ]
-   },
-   {
-    "id": "sc:ch05:q25",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "fill",
-    "difficulty": 2,
-    "q": {
-     "ar": "لمنتجات الأعمال، نظام مصادقة ____ يفوّض المصادقة لجهة عمل المستخدم.",
-     "en": "For business products, a ____ authentication system delegates authentication to the business where the user works."
-    },
-    "options": [
-     {
-      "ar": "محلي",
-      "en": "local"
-     },
-     {
-      "ar": "ثنائي العامل",
-      "en": "two-factor"
-     },
-     {
-      "ar": "اتحادي (federated)",
-      "en": "federated"
-     },
-     {
-      "ar": "بيومتري",
-      "en": "biometric"
-     }
-    ],
-    "correct": 2,
-    "explain": {
-     "ar": "المصادقة الاتحادية تفوّض لجهة العمل.",
-     "en": "Federated authentication delegates to the user's employer."
-    },
-    "why": [
-     {
-      "ar": "المصادقة المحلية تعني بيانات دخول إضافية للمستخدم.",
-      "en": "Local authentication means users must remember another set of credentials."
-     },
-     {
-      "ar": "المصادقة الثنائية ليست مصطلح التفويض في الشرائح.",
-      "en": "Two-factor is not the slides' delegation term."
-     },
-     null,
-     {
-      "ar": "المصادقة الحيوية غير مذكورة.",
-      "en": "Biometric is not mentioned in the slides."
-     }
-    ],
-    "slides": [
-     17
-    ]
-   },
-   {
-    "id": "sc:ch05:q33",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "scenario",
-    "difficulty": 3,
-    "q": {
-     "ar": "عملاء شركة هم موظفو شركات كبيرة يسجلون الدخول ببيانات شركاتهم. كيف يتعامل منتج SaaS مع المصادقة؟",
-     "en": "A company's customers are employees of large corporations who already log in with their company credentials. How should the SaaS product handle authentication?"
-    },
-    "options": [
-     {
-      "ar": "معالجة محلية فقط",
-      "en": "Use only local processing"
-     },
-     {
-      "ar": "إجبار المستخدمين على كلمة مرور جديدة",
-      "en": "Force users to create a new password"
-     },
-     {
-      "ar": "مصادقة اتحادية مفوضة لجهة العمل",
-      "en": "Use federated authentication delegated to the employer"
-     },
-     {
-      "ar": "تعطيل المصادقة",
-      "en": "Disable authentication"
-     }
-    ],
-    "correct": 2,
-    "explain": {
-     "ar": "المصادقة الاتحادية تفوّض لجهة عمل المستخدم.",
-     "en": "Federated authentication delegates to the business where the user works."
-    },
-    "why": [
-     {
-      "ar": "المعالجة المحلية لا تعالج المصادقة.",
-      "en": "Local processing does not address authentication."
-     },
-     {
-      "ar": "كلمة مرور جديدة عبء إضافي وهو ما نريد تجنبه.",
-      "en": "A new password adds credentials to remember, the problem to avoid."
-     },
-     null,
-     {
-      "ar": "إلغاء المصادقة غير آمن.",
-      "en": "Disabling authentication is insecure."
-     }
-    ],
-    "slides": [
-     17
-    ]
-   },
-   {
-    "id": "sc:ch05:q40",
-    "kind": "q",
-    "chapter": "sc:ch05",
-    "type": "code",
-    "difficulty": 3,
-    "q": {
-     "ar": "أضاف مزود SaaS عمودًا اسمه Ext1 لجدول الموظفين. ماذا يعني الصف الأخير؟\n```text\nCustomer profiles:  tenant 1: Ext1 = \"Shirt size\"\n                    tenant 2: Ext1 = \"Blood type\"\n\ntenant_id  name   Ext1\n1          Ali    M\n2          Sara   O+\n```",
-     "en": "A SaaS provider added a column called Ext1 to the employees table. What does the last row mean?\n```text\nCustomer profiles:  tenant 1: Ext1 = \"Shirt size\"\n                    tenant 2: Ext1 = \"Blood type\"\n\ntenant_id  name   Ext1\n1          Ali    M\n2          Sara   O+\n```"
-    },
-    "options": [
-     {
-      "ar": "مقاس قميص سارة O+",
-      "en": "Sara's shirt size is O+"
-     },
-     {
-      "ar": "فصيلة دم سارة O+",
-      "en": "Sara's blood type is O+"
-     },
-     {
-      "ar": "الصف خاطئ لأن للعمود معنى واحدًا للجميع",
-      "en": "The row is invalid because the column has one meaning for everyone"
-     },
-     {
-      "ar": "سارة تتبع المستأجر 1",
-      "en": "Sara belongs to tenant 1"
-     }
-    ],
-    "correct": 1,
-    "explain": {
-     "ar": "المستأجر 2 يربط Ext1 بفصيلة الدم في ملف تعريفه.",
-     "en": "Tenant 2 maps Ext1 to blood type in its customer profile."
-    },
-    "why": [
-     {
-      "ar": "هذا معنى العمود عند المستأجر 1.",
-      "en": "That is the meaning of the column for tenant 1."
-     },
-     null,
-     {
-      "ar": "ملف العميل يحدد معنى العمود لكل مستأجر.",
-      "en": "The customer profile defines the meaning per tenant."
-     },
-     {
-      "ar": "معرّف المستأجر في صفها 2.",
-      "en": "Her row has tenant identifier 2."
-     }
-    ],
-    "slides": [
-     22
-    ]
-   }
-  ],
-  "cards": [
-   {
-    "id": "sc:ch05:c4",
-    "kind": "card",
-    "chapter": "sc:ch05",
-    "q": {
-     "ar": "في IaaS، ماذا يدير مزود السحابة؟",
-     "en": "In IaaS, what does the cloud vendor manage?"
-    },
-    "a": {
-     "ar": "الخدمات الحسابية الأساسية فقط؛ ومزود البرنامج يدير إدارة السحابة وخدمات التطبيقات.",
-     "en": "Only basic computational services; software provider manages cloud management and application services."
-    },
-    "slides": [
-     12
-    ]
-   },
-   {
-    "id": "sc:ch05:c6",
-    "kind": "card",
-    "chapter": "sc:ch05",
-    "q": {
-     "ar": "أربع مزايا لـSaaS للعملاء؟",
-     "en": "Four advantages of SaaS for customers?"
-    },
-    "a": {
-     "ar": "الوصول من أي جهاز؛ لا تكاليف مسبقة؛ تحديثات فورية؛ تكاليف إدارة أقل.",
-     "en": "Mobile/laptop/desktop access; no upfront costs; immediate updates; reduced management costs."
-    },
-    "slides": [
-     15
-    ]
-   },
-   {
-    "id": "sc:ch05:c7",
-    "kind": "card",
-    "chapter": "sc:ch05",
-    "q": {
-     "ar": "عيوب SaaS للعملاء؟",
-     "en": "Disadvantages of SaaS for customers?"
-    },
-    "a": {
-     "ar": "الالتزام بأنظمة الخصوصية، قيود الشبكة، مخاوف أمنية، فقدان التحكم بالتحديثات، الارتباط بالخدمة، تبادل البيانات.",
-     "en": "Privacy regulation conformance, network constraints, security concerns, loss of control over updates, service lock-in, data exchange."
-    },
-    "slides": [
-     15
-    ]
-   },
-   {
-    "id": "sc:ch05:c8",
-    "kind": "card",
-    "chapter": "sc:ch05",
-    "q": {
-     "ar": "ما قضايا تصميم SaaS الأربع؟",
-     "en": "Four SaaS design issues?"
-    },
-    "a": {
-     "ar": "المعالجة المحلية/البعيدة، المصادقة، تسرب المعلومات، إدارة القاعدة متعددة المستأجرين أو النسخ.",
-     "en": "Local/remote processing, authentication, information leakage, multi-tenant or multi-instance database management."
-    },
-    "slides": [
-     16,
-     17,
-     18
-    ]
-   },
-   {
-    "id": "sc:ch05:c9",
-    "kind": "card",
-    "chapter": "sc:ch05",
-    "q": {
-     "ar": "طريقتان لتوسيع قاعدة متعددة المستأجرين؟",
-     "en": "Two ways to extend a multi-tenant database?"
-    },
-    "a": {
-     "ar": "إضافة أعمدة تُربط بملف العميل؛ أو جداول إضافية تُوصل بمعرّف المستأجر.",
-     "en": "Add extra fields (columns) mapped by a customer profile; or use extension tables accessed via tenant ID."
-    },
-    "slides": [
-     22,
-     24
-    ]
-   },
-   {
-    "id": "sc:ch05:c10",
-    "kind": "card",
-    "chapter": "sc:ch05",
-    "q": {
-     "ar": "قضيتا الأمن الرئيسيتان في القاعدة متعددة المستأجرين؟",
-     "en": "Two key multi-tenant database security issues?"
-    },
-    "a": {
-     "ar": "التحكم متعدد المستويات بالوصول والتشفير.",
-     "en": "Multilevel access control and encryption."
-    },
-    "slides": [
-     26
-    ]
-   },
-   {
-    "id": "sc:ch05:c11",
-    "kind": "card",
-    "chapter": "sc:ch05",
-    "q": {
-     "ar": "نوعا الأنظمة متعددة النسخ؟",
-     "en": "Two types of multi-instance systems?"
-    },
-    "a": {
-     "ar": "مبنية على VM ومبنية على الحاويات.",
-     "en": "VM-based and container-based."
-    },
-    "slides": [
-     27
-    ]
-   },
-   {
-    "id": "sc:ch05:c12",
-    "kind": "card",
-    "chapter": "sc:ch05",
-    "q": {
-     "ar": "القضايا التقنية في اختيار منصة السحابة؟",
-     "en": "Technical issues in cloud platform choice?"
-    },
-    "a": {
-     "ar": "الحمل المتوقع وقابلية التنبؤ، الصمود، الخدمات المدعومة، الخصوصية وحماية البيانات.",
-     "en": "Expected load and predictability, resilience, supported cloud services, privacy and data protection."
-    },
-    "slides": [
-     34
-    ]
-   },
-   {
-    "id": "sc:ch05:c13",
-    "kind": "card",
-    "chapter": "sc:ch05",
-    "q": {
-     "ar": "القضايا التجارية في اختيار منصة السحابة؟",
-     "en": "Business issues in cloud platform choice?"
-    },
-    "a": {
-     "ar": "التكلفة، العملاء المستهدفون، قابلية النقل والهجرة، اتفاقيات مستوى الخدمة، خبرة المطورين.",
-     "en": "Cost, target customers, portability and cloud migration, service-level agreements, developer experience."
-    },
-    "slides": [
-     35
-    ]
-   },
-   {
-    "id": "sc:ch05:c14",
-    "kind": "card",
-    "chapter": "sc:ch05",
-    "q": {
-     "ar": "من يدير خدمات التطبيقات مثل قاعدة البيانات في IaaS وفي PaaS؟",
-     "en": "Who manages application services such as the database in IaaS and in PaaS?"
-    },
-    "a": {
-     "ar": "في IaaS: أنت (مزود البرنامج). في PaaS: مزود السحابة.",
-     "en": "IaaS: you (the software provider). PaaS: the cloud vendor."
-    },
-    "slides": [
-     9,
-     12
-    ]
-   }
-  ],
-  "terms": [
-   {
-    "id": "sc:ch05:t10",
-    "kind": "term",
-    "chapter": "sc:ch05",
-    "term": {
-     "ar": "المصادقة الاتحادية (Federated authentication)",
-     "en": "Federated authentication"
-    },
-    "def": {
-     "ar": "نظام مصادقة يفوّض عملية المصادقة إلى جهة العمل التي يعمل بها المستخدم.",
-     "en": "An authentication system that delegates authentication to the business where the user works."
-    },
-    "slides": [
-     17
-    ]
-   },
-   {
-    "id": "sc:ch05:t15",
-    "kind": "term",
-    "chapter": "sc:ch05",
-    "term": {
-     "ar": "التوسع الأفقي مقابل الرأسي",
-     "en": "Scaling-out vs scaling-up"
-    },
-    "def": {
-     "ar": "التوسع الأفقي يضيف خوادم افتراضية جديدة؛ والرأسي يزيد قوة الخادم.",
-     "en": "Scaling-out adds new virtual servers; scaling-up increases the power of a server."
-    },
-    "slides": [
-     29
-    ]
-   },
-   {
-    "id": "sc:ch05:t17",
-    "kind": "term",
-    "chapter": "sc:ch05",
-    "term": {
-     "ar": "النظام الأحادي (Monolithic)",
-     "en": "Monolithic system"
-    },
-    "def": {
-     "ar": "نظام واحد منطقياً بمكونات كبيرة موزعة على خوادم حول قاعدة مشتركة (متعدد الطبقات التقليدي).",
-     "en": "Logically a single system with large components distributed across servers around a shared database (traditional multi-tier)."
-    },
-    "slides": [
-     32
-    ]
-   },
-   {
-    "id": "sc:ch05:t18",
-    "kind": "term",
-    "chapter": "sc:ch05",
-    "term": {
-     "ar": "ملف تعريف العميل",
-     "en": "Customer profile"
-    },
-    "def": {
-     "ar": "يربط الأعمدة الإضافية في القاعدة المشتركة بأسماء الحقول التي يريدها العميل.",
-     "en": "Maps the extra columns of the shared database to the field names the customer wants."
-    },
-    "slides": [
-     22
-    ]
-   },
-   {
-    "id": "sc:ch05:t19",
-    "kind": "term",
-    "chapter": "sc:ch05",
-    "term": {
-     "ar": "عكس قاعدة البيانات",
-     "en": "Database mirroring"
-    },
-    "def": {
-     "ar": "نسخ كل تحديث إلى القاعدة الاحتياطية لتبقى نسخة عاملة من الأساسية.",
-     "en": "Copying every update to the standby database so it remains a working copy of the operational one."
-    },
-    "slides": [
-     31
-    ]
-   },
-   {
-    "id": "sc:ch05:t21",
-    "kind": "term",
-    "chapter": "sc:ch05",
-    "term": {
-     "ar": "نموذج الاشتراك",
-     "en": "Subscription model"
-    },
-    "def": {
-     "ar": "يدفع المستخدم رسومًا شهرية لاستخدام البرنامج بدلًا من شرائه.",
-     "en": "Users pay a monthly fee to use the software rather than buying it outright."
-    },
-    "slides": [
-     13
-    ]
-   }
-  ],
-  "sections": {
-   "0": {
-    "ar": [
-     "- قد تستأجر خادماً وتثبت برامجك، أو تدفع مقابل استخدام منتجات جاهزة على السحابة."
-    ],
-    "en": [
-     "- You may rent a server and install your own software, or pay for access to software products on the cloud."
-    ]
-   },
-   "2": {
-    "ar": [
-     "- **الآلات الافتراضية (VMs)** تنفذ الخوادم الافتراضية؛ و**المشرف الافتراضي (Hypervisor)** يحاكي العتاد.",
-     "  - حجمها **ميغابايتات** (الـVM **غيغابايتات**)؛ تبدأ وتتوقف في **ثوانٍ** (الـVM **دقائق**)؛ مفيدة **للخدمات المعزولة** (كل مستخدم يرى نسخته)."
-    ],
-    "en": [
-     "- **Virtual machines (VMs)** implement virtual servers; a **hypervisor** provides **hardware emulation**; same hardware platform as a physical server.",
-     "  - Containers are **megabytes** (VMs **gigabytes**); start/stop in **seconds** (VMs **minutes**); useful for **isolated application services** (each user sees their own version)."
-    ]
-   },
-   "3": {
-    "ar": [
-     "| المستوى | ما تحصل عليه | ما يديره مزود السحابة |",
-     "|---|---|---|",
-     "| **IaaS** البنية التحتية كخدمة | خدمات حوسبة وشبكة وتخزين لبناء خوادم افتراضية | الخدمات الحسابية الأساسية فقط |",
-     "| **PaaS** المنصة كخدمة | مكتبات وأطر (منها قواعد SQL وNoSQL) لتنفيذ برنامجك | الحسابية وإدارة السحابة وخدمات التطبيقات |",
-     "| **SaaS** البرمجيات كخدمة | منتجك يعمل على السحابة ويُوصل إليه بالمتصفح أو التطبيق | مزود البرنامج يدير الـSaaS نفسه |"
-    ],
-    "en": [
-     "| Level | What you get | Managed by cloud vendor |",
-     "|---|---|---|",
-     "| **IaaS** | Compute, network, storage services to implement virtual servers | Basic computational services only |",
-     "| **PaaS** | Libraries and frameworks (incl. SQL/NoSQL databases) to implement your software | Basic computational, cloud management and application services |",
-     "| **SaaS** | Your product runs on the cloud, accessed via browser or mobile app | Software provider manages the SaaS itself |"
-    ]
-   },
-   "4": {
-    "ar": [
-     "- تشغّل البرنامج على خوادمك (المستأجرة غالباً)؛ العملاء **لا يثبتون** شيئاً؛ الدفع **باشتراك** شهري.",
-     "- **المزايا للعملاء**: الوصول من الجوال والحاسوب، **لا تكاليف مسبقة**، **تحديثات فورية**، تقليل تكاليف إدارة البرمجيات.",
-     "- **العيوب**: **الالتزام بأنظمة الخصوصية**، قيود الشبكة، مخاوف أمنية، **فقدان التحكم بالتحديثات**، **الارتباط بالخدمة (Lock-in)**، تبادل البيانات."
-    ],
-    "en": [
-     "- Run the software on your (possibly rented) servers; customers **don't install** anything; **subscription** payment (monthly fee).",
-     "- **Advantages for customers**: mobile/laptop/desktop access, **no upfront costs**, **immediate updates**, reduced software management costs.",
-     "- **Disadvantages**: **privacy regulation conformance**, network constraints, security concerns, **loss of control over updates**, **service lock-in**, data exchange."
-    ]
-   },
-   "5": {
-    "ar": [
-     "- **المعالجة المحلية/البعيدة**: التنفيذ المحلي يقلل حركة الشبكة ويسرّع الاستجابة (مفيد للشبكات البطيئة) لكنه يزيد **استهلاك الطاقة**.",
-     "- **المصادقة**: نظام خاص يعني بيانات اعتماد إضافية؛ يمكن استخدام حسابات **Google/Facebook/LinkedIn**؛ ومنتجات الأعمال قد تحتاج **مصادقة اتحادية (Federated)** تُفوَّض لجهة عمل المستخدم."
-    ],
-    "en": [
-     "- **Local/remote processing**: local execution reduces network traffic and increases response speed (useful on slow networks) but increases **electrical power** use.",
-     "- **Authentication**: own system means another set of credentials; can use **Google/Facebook/LinkedIn** credentials; business products may need **federated authentication** (delegated to the user's employer)."
-    ]
-   },
-   "6": {
-    "ar": [
-     "- **قابلية التوسعة**: (1) **أعمدة إضافية** تُربط عبر ملف تعريف العميل؛ (2) **جداول إضافية** تحفظ أسماء وأنواع وقيم الحقول المخصصة – تزيد التعقيد.",
-     "- **الأمن**: خطأ أو هجوم قد يكشف بيانات الآخرين. القضايا الأساسية: **التحكم متعدد المستويات بالوصول** (مستوى المؤسسة والفرد) و**التشفير**."
-    ],
-    "en": [
-     "- **Extensibility**: (1) **extra fields/columns** mapped via a customer profile; (2) **extension tables** holding names/types/values of custom fields, accessed by tenant ID – adds complexity.",
-     "- **Security**: a bug or attack could expose others' data. Key issues: **multilevel access control** (organizational + individual level) and **encryption**."
-    ]
-   },
-   "7": {
-    "ar": [
-     "- لكل عميل **نظامه وقاعدته** وضوابطه الأمنية؛ **أبسط مفاهيمياً** وتتجنب **تسرب البيانات**. نوعان: **مبنية على VM** و**مبنية على الحاويات**."
-    ],
-    "en": [
-     "- Each customer has **its own system and database** and security controls; **conceptually simpler** and avoids **data leakage**. Two types: **VM-based** and **container-based**."
-    ]
-   },
-   "10": {
-    "ar": [
-     "- **الأحادية (Monolithic)**: كائنية التوجه، قاعدة مشتركة، مكونات كبيرة موزعة – أساس معمارية **متعددة الطبقات** التقليدية."
-    ],
-    "en": [
-     "- **Monolithic**: object-oriented, shared database, large components distributed across servers – traditional **multi-tier** client-server."
-    ]
-   },
-   "11": {
-    "ar": [
-     "- منصات عامة (مثل **AWS**)، أو خاصة بتطبيق (مثل **SAP Cloud Platform**)، أو مزودون وطنيون أصغر. **لا توجد منصة \"أفضل\"**.",
-     "- **قضايا تقنية**: الحمل المتوقع وقابلية التنبؤ به، الصمود، الخدمات المدعومة، الخصوصية وحماية البيانات.",
-     "- **قضايا تجارية**: التكلفة، العملاء المستهدفون، قابلية النقل والهجرة بين السحب، اتفاقيات مستوى الخدمة (SLA)، خبرة المطورين."
-    ],
-    "en": [
-     "- General-purpose (e.g. **AWS**), application-specific (e.g. **SAP Cloud Platform**), smaller national providers. **No 'best' platform**.",
-     "- **Technical issues**: expected load and predictability, resilience, supported cloud services, privacy and data protection.",
-     "- **Business issues**: cost, target customers, portability and cloud migration, service-level agreements, developer experience."
-    ]
-   }
-  }
- },
  "ch06": {
   "questions": [
    {
@@ -1047,6 +54,43 @@
     ]
    },
    {
+    "id": "sc:ch06:q21",
+    "kind": "q",
+    "chapter": "sc:ch06",
+    "type": "tf",
+    "difficulty": 2,
+    "q": {
+     "ar": "النشر المستمر عملية يدوية يوافق فيها فريق العمليات على كل إصدار.",
+     "en": "Continuous deployment is a manual process in which an operations team approves every release."
+    },
+    "options": [
+     {
+      "ar": "صح",
+      "en": "True"
+     },
+     {
+      "ar": "خطأ",
+      "en": "False"
+     }
+    ],
+    "correct": 1,
+    "explain": {
+     "ar": "عملية مؤتمتة بالكامل تعتمد على الاختبار الآلي.",
+     "en": "It is a completely automated process relying on automated testing."
+    },
+    "why": [
+     {
+      "ar": "النشر المستمر آلي بالكامل ويعتمد على الاختبارات الآلية.",
+      "en": "Continuous deployment is completely automated, relying on automated tests."
+     },
+     null
+    ],
+    "slides": [
+     32,
+     35
+    ]
+   },
+   {
     "id": "sc:ch06:q22",
     "kind": "q",
     "chapter": "sc:ch06",
@@ -1080,6 +124,59 @@
     ],
     "slides": [
      32
+    ]
+   },
+   {
+    "id": "sc:ch06:q27",
+    "kind": "q",
+    "chapter": "sc:ch06",
+    "type": "scenario",
+    "difficulty": 3,
+    "q": {
+     "ar": "تطبيق مرور يريد استرجاع معلومات الحادث 1 على الاتجاه الشمالي للطريق A90 قرب Stonehaven. أي طلب صحيح؟",
+     "en": "A traffic app needs to retrieve information about incident 1 on the north carriageway of road A90 near Stonehaven. Which request is correct?"
+    },
+    "options": [
+     {
+      "ar": "POST https://trafficinfo.net/incidents/A90/stonehaven/north/1",
+      "en": "POST https://trafficinfo.net/incidents/A90/stonehaven/north/1"
+     },
+     {
+      "ar": "GET https://trafficinfo.net/incidents/A90/stonehaven/north/1",
+      "en": "GET https://trafficinfo.net/incidents/A90/stonehaven/north/1"
+     },
+     {
+      "ar": "PUT https://trafficinfo.net/incidents/",
+      "en": "PUT https://trafficinfo.net/incidents/"
+     },
+     {
+      "ar": "DELETE https://trafficinfo.net/incidents/A90/stonehaven/north/1",
+      "en": "DELETE https://trafficinfo.net/incidents/A90/stonehaven/north/1"
+     }
+    ],
+    "correct": 1,
+    "explain": {
+     "ar": "الاسترجاع يستخدم GET على الـURI الهرمي.",
+     "en": "Retrieve uses GET on the hierarchical URI."
+    },
+    "why": [
+     {
+      "ar": "POST يضيف حادثًا ولا يسترجع.",
+      "en": "POST creates/adds an incident; it doesn't retrieve."
+     },
+     null,
+     {
+      "ar": "PUT للتحديث، وهذا الـURI يشير للمجموعة كلها.",
+      "en": "PUT updates, and this URI targets the whole collection."
+     },
+     {
+      "ar": "DELETE يحذف الحادث.",
+      "en": "DELETE would remove the incident."
+     }
+    ],
+    "slides": [
+     27,
+     29
     ]
    }
   ],
@@ -1205,12 +302,14 @@
      "| الخاصية | المعنى |",
      "|---|---|",
      "| **خفيفة (Lightweight)** | بروتوكولات اتصال خفيفة بتكلفة منخفضة |",
+     "- تتواصل **بتبادل الرسائل** (معلومات إدارية + طلب + بيانات) وتعيد استجابات (مثلاً خدمة الدخول تعيد **رمزاً (Token)** أو خطأ).",
      "- **الشيفرة الداعمة** في كل خدمة: **إدارة الرسائل، إدارة الفشل، تنفيذ الواجهة، إدارة اتساق البيانات**."
     ],
     "en": [
      "| Characteristic | Meaning |",
      "|---|---|",
      "| **Lightweight** | Lightweight communication protocols, low overhead |",
+     "- Communicate by **exchanging messages** (administrative info + request + data); services return responses (e.g. login service returns a **token** or an error).",
      "- **Support code** in each microservice: **message management, failure management, UI implementation, data consistency management** (often more than the service functionality itself)."
     ]
    },

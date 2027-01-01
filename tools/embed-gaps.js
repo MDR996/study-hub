@@ -1,4 +1,4 @@
-// Adds back the slide topics of sc:ch05-ch06 that the instructor's question bank does not cover:
+// Adds back the slide topics of sc:ch06 that the instructor's question bank does not cover:
 // questions, cards, terms, and summary lines under a "not in the bank" label. Safe to run again.
 // Run after tools/embed-bank.js, which removes them.
 // Usage: node tools/embed-gaps.js
